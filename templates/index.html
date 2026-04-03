@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outreach AI Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05070a;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-medium: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.1);
+            --accent: #00f2fe;
+            --accent-glow: rgba(0, 242, 254, 0.4);
+            --secondary: #7000ff;
+            --success: #00ff88;
+            --error: #ff3366;
+            --text: #ffffff;
+            --subtext: #a0aec0;
+            --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Animated Aurora Background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(0, 242, 254, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(112, 0, 255, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(5, 7, 10, 1) 0%, rgba(5, 7, 10, 0.8) 100%);
+            animation: aurora 15s infinite alternate ease-in-out;
+        }
+
+        @keyframes aurora {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.1) translate(20px, 10px); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            padding: 2rem;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 30%, var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .status-badge {
+            padding: 0.6rem 1.2rem;
+            background: var(--glass-medium);
+            border: 1px solid var(--border);
+            border-radius: 3rem;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #334155;
+            border-radius: 50%;
+        }
+
+        .status-dot.online {
+            background: var(--success);
+            box-shadow: 0 0 12px var(--success);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            padding: 1.8rem;
+            box-shadow: var(--card-shadow);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-4px);
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--subtext);
+            margin-bottom: 1.2rem;
+            display: block;
+            font-weight: 600;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .stat-group {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--accent);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--subtext);
+            letter-spacing: 1px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: 1rem 1.2rem;
+            border-radius: 1rem;
+            color: white;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .icon-btn {
+            background: var(--glass-medium);
+            border: 1px solid var(--border);
+            width: 50px;
+            height: 50px;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover {
+            background: var(--accent);
+            color: black;
+            transform: scale(1.05);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 1.2rem;
+            border-radius: 1.2rem;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            margin-top: 1rem;
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #ff3366, #ff0000);
+            display: none;
+            margin-top: 1rem;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            box-shadow: 0 15px 30px rgba(255, 51, 102, 0.4);
+            transform: scale(1.02);
+        }
+
+        .console-body {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+            color: var(--text);
+        }
+
+        .log-line {
+            margin-bottom: 0.6rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            display: flex;
+            gap: 1rem;
+        }
+
+        .log-time { color: #5a626d; min-width: 80px; }
+        .log-msg.info { color: var(--accent); }
+        .log-msg.success { color: var(--success); }
+        .log-msg.error { color: var(--error); }
+        .log-msg.warning { color: #ffcc00; }
+
+        .progress-wrap {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-inner {
+            height: 100%;
+            background: linear-gradient(to right, var(--accent), var(--secondary));
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.1, 0, 0.4, 1);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 1rem; font-size: 0.7rem; text-transform: uppercase; color: var(--subtext); border-bottom: 1px solid var(--border); }
+        td { padding: 1.2rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.03); font-size: 0.9rem; }
+
+        .btn-action {
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.8rem;
+            background: var(--glass-medium);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover { background: var(--accent); color: black; }
+
+        .modal-content {
+            background: #0f1218;
+            border: 1px solid var(--border);
+            border-radius: 2.5rem;
+            padding: 3rem;
+        }
+
+        .source-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .source-item.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+            background: rgba(0, 242, 254, 0.05);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Outreach Dashboard</h1>
+            <div style="display: flex; gap: 1rem;">
+                <div class="status-badge" id="mcpBadge" title="Model Context Protocol Status">
+                    <div id="mcpDot" class="status-dot"></div>
+                    <span id="mcpText">MCP: Off</span>
+                </div>
+                <div class="status-badge">
+                    <div id="statusDot" class="status-dot"></div>
+                    <span id="statusText">System Initializing...</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <div class="sidebar">
+                <div class="card">
+                    <span class="section-title">Performance Overview</span>
+                    <div class="stats-bar">
+                        <div class="stat-group">
+                            <span id="totalLeads" class="stat-value">0</span>
+                            <span class="stat-label">Leads</span>
+                        </div>
+                        <div class="stat-group">
+                            <span id="sentLeads" class="stat-value">0</span>
+                            <span class="stat-label">Sent</span>
+                        </div>
+                    </div>
+
+                    <span class="section-title">Workflow Configuration</span>
+                    
+                    <div class="control-group">
+                        <div class="input-container">
+                            <input type="text" id="sheetUrl" placeholder="Paste Google Sheet URL">
+                            <button id="linkSheetBtn" class="icon-btn" title="Add Sheet">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
+                            </button>
+                        </div>
+
+                        <div class="input-container">
+                            <label for="excelFile" class="icon-btn" style="flex:1; width:auto; justify-content:flex-start; padding:0 1.2rem; cursor:pointer;" id="fileNameLabel">Upload Excel (.xlsx)</label>
+                            <input type="file" id="excelFile" style="display:none;" accept=".xlsx,.xls,.csv">
+                            <button id="uploadExcelBtn" class="icon-btn" title="Upload File">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="sourcesContainer">
+                        <div class="source-section-title">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y1="13"></line><line x1="16" y1="17" x2="8" y1="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            Saved Sheets
+                        </div>
+                        <div id="sheetsList" class="source-list">
+                            <div class="source-meta" style="text-align:center; padding:1rem; opacity:0.5;">No sheets linked</div>
+                        </div>
+
+                        <div class="source-section-title">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Uploaded Excel
+                        </div>
+                        <div id="excelList" class="source-list">
+                            <div class="source-meta" style="text-align:center; padding:1rem; opacity:0.5;">No files uploaded</div>
+                        </div>
+                    </div>
+
+                    <div class="control-group" style="margin-top:2rem;">
+                        <div class="input-container">
+                            <div style="flex:1;">
+                                <span class="stat-label" style="display:block; margin-bottom:0.5rem;">Batch Size (0 = all)</span>
+                                <input type="number" id="batchSize" placeholder="10">
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+                            <div style="display: flex; gap: 1rem;">
+                                <button id="startBtn" class="btn-primary" style="flex: 2;">Step 1: Outreach</button>
+                                <button id="replyBtn" class="btn-primary" style="flex: 1; background: var(--secondary);">Step 2: Replies</button>
+                            </div>
+                            <button id="stopBtn" class="btn-primary btn-stop" style="margin-top: 0;">⏹️ Stop Processing</button>
+                        </div>
+                    </div>
+
+                    <div id="progressSection" style="display: none; margin-top:2rem;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--subtext);">
+                            <span id="progressText">Optimizing...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div class="progress-wrap">
+                            <div id="progressFill" class="progress-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div class="card console-container">
+                    <span class="section-title">Live Orchestration Logs</span>
+                    <div id="consoleBody" class="console-body">
+                        <div class="log-line">
+                            <span class="log-time">[Startup]</span>
+                            <span class="log-msg info">Handshaking with backend cluster...</span>
+                        </div>
+                    </div>
+
+                    <span class="section-title">Outreach History</span>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Corporate Entity</th>
+                                    <th>Target Recipient</th>
+                                    <th>Intervention Subject</th>
+                                    <th>Verification</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Modal -->
+    <div id="emailModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <span class="section-title">Draft Transmission Preview</span>
+            <div id="modalSubjectLine" style="font-size:1.2rem; font-weight:600; color:var(--accent); margin-bottom:2rem; padding-bottom:1rem; border-bottom:1px solid var(--border);"></div>
+            <div id="modalBody" style="white-space:pre-wrap; color:#cbd5e0; line-height:1.8; overflow-y:auto; max-height:50vh; background:rgba(255,225,255,0.03); padding:2rem; border-radius:1.5rem;"></div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket(`ws://${window.location.host}/ws`);
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const mcpDot = document.getElementById('mcpDot');
+        const mcpText = document.getElementById('mcpText');
+        const consoleBody = document.getElementById('consoleBody');
+        
+        async function updateMCPStatus() {
+            try {
+                const resp = await fetch('/api/mcp-status');
+                const data = await resp.json();
+                if (data.mcp_installed) {
+                    mcpDot.classList.add('online');
+                    mcpText.innerText = 'MCP: Ready';
+                    mcpBadge.title = `Server: ${data.server_path}`;
+                } else {
+                    mcpDot.classList.remove('online');
+                    mcpText.innerText = 'MCP: Partial';
+                }
+            } catch (err) {
+                mcpDot.classList.remove('online');
+                mcpText.innerText = 'MCP: Err';
+            }
+        }
+        
+        // Initial check and periodic refresh
+        updateMCPStatus();
+        setInterval(updateMCPStatus, 30000);
+
+        const historyBody = document.getElementById('historyBody');
+        const startBtn = document.getElementById('startBtn');
+        
+        const totalEl = document.getElementById('totalLeads');
+        const sentEl = document.getElementById('sentLeads');
+        
+        const progressSection = document.getElementById('progressSection');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const progressPercent = document.getElementById('progressPercent');
+
+        const emailModal = document.getElementById('emailModal');
+        const modalBody = document.getElementById('modalBody');
+
+        const sheetsList = document.getElementById('sheetsList');
+        const excelList = document.getElementById('excelList');
+
+        let activeSource = { type: null, value: null };
+
+        ws.onopen = () => {
+            statusDot.classList.add('online');
+            statusText.innerText = 'Engine Synchronized';
+            addLog("System secured. Ready for orchestration.", "success");
+        };
+
+        ws.onclose = () => {
+            statusDot.classList.remove('online');
+            statusText.innerText = 'Engine Offline';
+            startBtn.disabled = true;
+            addLog("Core connection terminated.", "error");
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'log') {
+                addLog(data.message, data.level);
+            } else if (data.type === 'stats') {
+                totalEl.innerText = data.total;
+                sentEl.innerText = data.sent;
+            } else if (data.type === 'progress') {
+                progressSection.style.display = 'block';
+                const percent = Math.round((data.current / data.total) * 100);
+                progressFill.style.width = percent + '%';
+                progressPercent.innerText = percent + '%';
+                progressText.innerText = data.company;
+            } else if (data.type === 'email_sent') {
+                addHistoryRow(data);
+            } else if (data.type === 'finished') {
+                setButtonsLoading(false);
+                addLog("Campaign cycle concluded successfully.", "success");
+            } else if (data.type === 'sources_list') {
+                updateSourcesUI(data.data);
+            } else if (data.type === 'active_source') {
+                activeSource = { type: data.type, value: data.value };
+                highlightActiveSource();
+            }
+        };
+
+        function updateSourcesUI(config) {
+            sheetsList.innerHTML = '';
+            excelList.innerHTML = '';
+
+            if (config.sheets.length === 0) {
+                sheetsList.innerHTML = '<div class="source-meta" style="text-align:center; padding:1rem; opacity:0.5;">No sheets linked</div>';
+            } else {
+                config.sheets.forEach(s => {
+                    sheetsList.appendChild(createSourceItem('sheets', s.id, s.name));
+                });
+            }
+
+            if (config.excel.length === 0) {
+                excelList.innerHTML = '<div class="source-meta" style="text-align:center; padding:1rem; opacity:0.5;">No files uploaded</div>';
+            } else {
+                config.excel.forEach(e => {
+                    excelList.appendChild(createSourceItem('excel', e.path, e.name));
+                });
+            }
+            highlightActiveSource();
+        }
+
+        function createSourceItem(type, id, name) {
+            const div = document.createElement('div');
+            div.className = `source-item ${activeSource.value === id ? 'active' : ''}`;
+            div.dataset.id = id;
+            div.dataset.type = type;
+            
+            div.innerHTML = `
+                <div class="source-info">
+                    <span class="source-name">${name}</span>
+                    <span class="source-meta">${type === 'sheets' ? 'ID: ' + id.substring(0,8) + '...' : 'Local File'}</span>
+                </div>
+                <div class="source-actions">
+                    <button class="btn-mini select-btn" title="Select">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    <button class="btn-mini delete delete-btn" title="Remove">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </button>
+                </div>
+            `;
+
+            div.querySelector('.select-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectSource(type, id);
+            });
+
+            div.querySelector('.delete-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeSource(type, id);
+            });
+
+            return div;
+        }
+
+        function selectSource(type, value) {
+            ws.send(JSON.stringify({ action: 'select_source', source_type: type, value: value }));
+        }
+
+        function removeSource(type, id) {
+            ws.send(JSON.stringify({ action: 'remove_source', source_type: type, identifier: id }));
+        }
+
+        function highlightActiveSource() {
+            document.querySelectorAll('.source-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.id === activeSource.value);
+            });
+        }
+
+        const replyBtn = document.getElementById('replyBtn');
+        const stopBtn = document.getElementById('stopBtn');
+
+        startBtn.onclick = () => {
+            const payload = {
+                action: 'start',
+                mode: 'outreach',
+                batch_size: parseInt(document.getElementById('batchSize').value || 0)
+            };
+            ws.send(JSON.stringify(payload));
+            setButtonsLoading(true, 'Step 1: Processing...');
+        };
+
+        replyBtn.onclick = () => {
+            const payload = {
+                action: 'start',
+                mode: 'replies',
+                batch_size: 0,
+                delay_hours: 0
+            };
+            ws.send(JSON.stringify(payload));
+            setButtonsLoading(true, 'Step 2: Checking...');
+        };
+
+        stopBtn.onclick = () => {
+            ws.send(JSON.stringify({ action: 'stop' }));
+            stopBtn.disabled = true;
+            stopBtn.innerText = '⏹️ Stopping...';
+        };
+
+        function setButtonsLoading(isLoading, text) {
+            startBtn.disabled = isLoading;
+            replyBtn.disabled = isLoading;
+            
+            if (isLoading) {
+                stopBtn.style.display = 'block';
+                stopBtn.disabled = false;
+                stopBtn.innerText = '⏹️ Stop Processing';
+                if (text.includes('Step 1')) startBtn.innerText = text;
+                else replyBtn.innerText = text;
+            } else {
+                stopBtn.style.display = 'none';
+                startBtn.innerText = 'Step 1: Outreach';
+                replyBtn.innerText = 'Step 2: Replies';
+            }
+        }
+
+        // UI Interactions
+        const linkSheetBtn = document.getElementById('linkSheetBtn');
+        const sheetUrlInput = document.getElementById('sheetUrl');
+        const excelFileInput = document.getElementById('excelFile');
+        const uploadExcelBtn = document.getElementById('uploadExcelBtn');
+        const fileNameLabel = document.getElementById('fileNameLabel');
+
+        linkSheetBtn.onclick = () => {
+            const url = sheetUrlInput.value.trim();
+            if (!url) return addLog("Specify valid destination URL.", "warning");
+            ws.send(JSON.stringify({ action: 'add_sheet', url: url }));
+            sheetUrlInput.value = '';
+        };
+
+        excelFileInput.onchange = (e) => {
+            if (e.target.files.length > 0) {
+                fileNameLabel.innerText = e.target.files[0].name;
+            }
+        };
+
+        uploadExcelBtn.onclick = async () => {
+            if (excelFileInput.files.length === 0) return addLog("No dataset selected.", "warning");
+            const formData = new FormData();
+            formData.append('file', excelFileInput.files[0]);
+            try {
+                const resp = await fetch('/api/upload-excel', { method: 'POST', body: formData });
+                if (resp.ok) {
+                    addLog("Dataset integrated.", "success");
+                    fileNameLabel.innerText = "Upload Excel (.xlsx)";
+                    excelFileInput.value = "";
+                }
+            } catch (err) { addLog("Integration error.", "error"); }
+        };
+
+        function addLog(msg, level) {
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            const time = new Date().toLocaleTimeString([], { hour12: false });
+            line.innerHTML = `<span class="log-time">${time}</span><span class="log-msg ${level || 'info'}">${msg}</span>`;
+            consoleBody.appendChild(line);
+            consoleBody.scrollTop = consoleBody.scrollHeight;
+        }
+
+        function addHistoryRow(data) {
+            const row = document.createElement('tr');
+            const safeData = JSON.stringify(data).replace(/'/g, "&apos;");
+            row.innerHTML = `<td>${data.company}</td><td>${data.recipient}</td><td>${data.subject}</td><td><button class="btn-action" onclick='viewEmail(${safeData})'>Preview</button></td>`;
+            historyBody.prepend(row);
+        }
+
+        function viewEmail(data) {
+            document.getElementById('modalSubjectLine').innerText = data.subject;
+            modalBody.innerText = data.body;
+            emailModal.style.display = 'flex';
+        }
+
+        function closeModal() { emailModal.style.display = 'none'; }
+        window.onclick = (e) => { if (e.target == emailModal) closeModal(); }
+    </script>
+</body>
+</html>
+tml>
