@@ -42,6 +42,35 @@ Git commit messages are in English. Use `Conventional Commits 1.0.0` rule, see <
 - Reference: https://www.conventionalcommits.org/en/v1.0.0/
 - Common types: feat, fix, docs, style, refactor, test, chore
 
+### Body Format for Multi-Step Changes
+
+For commits involving multiple actions (renames, deletions, updates), always include a body with bullet points listing each change:
+
+```template
+<type>: <short summary>
+
+- Action 1 with details
+- Action 2 with details
+- Action 3 with details
+```
+
+**Example:**
+```
+docs: reorganize docs folder - rename and renumber sections
+
+- Rename 01-markets/ → 02-markets/
+- Rename 02-strategy/ → 01-strategy/
+- Update README.md with new folder numbering
+- Add CONTRIBUTING.md with commit conventions
+```
+
+**Rules:**
+- Each bullet point starts with a verb (Add, Update, Rename, Delete, Fix, etc.)
+- Use present tense (Add, not Added)
+- Be specific about file paths and what changed
+- Include counts when relevant (e.g., "5 files", "133 files")
+- Group related changes under the same commit
+
 ## Code File Convention
 Add relative path comment on first line. (e.g., `# src/utils/helper.py`, `// src/components/Header.jsx`.)
 
