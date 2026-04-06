@@ -140,81 +140,68 @@ def _normalize_faults(raw_list: List[Dict], default_industry: str) -> List[Dict]
 
 # Professional B2B Cold Email Writing Rules - HUMAN & NATURAL
 EMAIL_WRITING_RULES = """
-🚨🚨🚨 MAKE IT SOUND HUMAN - NOT AI-GENERATED 🚨🚨🚨
+🚨🚨🚨 CRITICAL RULES - VIOLATION = EMAIL DELETED 🚨🚨🚨
 
-## CORE PRINCIPLE: Write like you're talking to a friend, not a marketing bot
+## RULE 1: 🛑 NEVER SAY "WE HELPED [TARGET COMPANY]"
+❌ DEADLY WRONG: "We helped Hanif Jewellers automate inventory"
+   → This is FRAUD! You're telling them you helped THEIR company!
+✅ RIGHT: "We helped a similar jewelry retailer" or "A similar hospital"
 
-## RULE 1: 🛑 HUMAN OPENING - NEVER ROBOTIC
-❌ WRONG: "I came across your company while researching..."
-❌ WRONG: "I've been following your company's work..."
-❌ WRONG: "I'm reaching out to..."
-✅ RIGHT: "Saw your website yesterday - impressive setup."
-✅ RIGHT: "Your website caught my eye this week."
-✅ RIGHT: "Just browsed through your site - you've got a solid operation."
+## RULE 2: 🛑 ZERO REPETITION - STRICTLY FORBIDDEN
+❌ Line 1: "stores in Lahore, Islamabad, Dubai"
+   Line 2: "locations across Lahore, Islamabad, Dubai"
+   → SAME INFO TWICE = DELETE LINE 2
+✅ Each line must have NEW, DIFFERENT information
 
-RULE: Sound casual, like you actually visited their site naturally
+## RULE 3: 🛑 BANNED PHRASES - ZERO TOLERANCE
+❌ "unique operational challenges" - DELETE
+❌ "operational challenges" - DELETE
+❌ "streamline operations" - DELETE
+❌ "efficiency gains" - DELETE
+❌ "As a leading Retail" - WRONG GRAMMAR
+✅ "As a leading jewelry retailer" - CORRECT
 
-## RULE 2: 🛑 SPECIFIC WEBSITE/COMPANY OBSERVATION
-❌ WRONG: "As a leading healthcare provider..."
-✅ RIGHT: "I noticed your patient booking form is still manual..."
-✅ RIGHT: "Your product catalog is great, but no instant chat option..."
-✅ RIGHT: "The website loads fast, but I couldn't find real-time inventory..."
+## RULE 4: 🛑 NO MADE-UP NUMBERS
+❌ "25% stockouts reduction, 18% overstocking in 8 weeks"
+   → These are LIES if not in research data!
+✅ "reduced stockouts significantly" or "cut inventory errors"
+✅ OR use numbers ONLY from research data provided
 
-RULE: Mention something SPECIFIC you noticed about THEIR website/business
-
-## RULE 3: 🛑 REAL VALUE - HOW AI HELPS THEIR WEBSITE/BUSINESS
-❌ WRONG: "We help streamline operations and improve efficiency"
-✅ RIGHT: "An AI chatbot on your site could answer customer queries 24/7 - even when your team is offline."
-✅ RIGHT: "Automated inventory alerts would notify you before stock runs out, not after."
-✅ RIGHT: "A simple AI form could pre-qualify leads while you sleep."
-
-RULE: Explain ONE specific thing AI can do for THEIR website/business
-
-## RULE 4: 🛑 CONVERSATIONAL TONE - LIKE A FRIEND
-❌ WRONG: "Many healthcare providers face operational challenges..."
-✅ RIGHT: "Most hospitals I talk to struggle with patient no-shows. It's frustrating."
-✅ RIGHT: "Pretty common problem actually - manual tracking eats up hours."
-✅ RIGHT: "I've seen this before. The fix is simpler than you'd think."
-
-RULE: Use contractions (it's, you'd, I've), casual phrases, real emotions
-
-## RULE 5: 🛑 BANNED PHRASES - AI DETECTION MARKERS
-❌ "streamline operations" - too corporate
-❌ "operational challenges" - AI flag
-❌ "efficiency gains" - marketing speak
-❌ "leveraging AI" - buzzword
-❌ "cutting-edge solutions" - cliché
-❌ "optimize workflows" - robotic
-❌ "I'm reaching out" - cold email template
-❌ "I came across your company" - obvious AI
-
-## RULE 6: 🛑 PREMIUM OFFER FOR PREMIUM BRANDS
+## RULE 5: 🛑 PREMIUM WORDS FOR PREMIUM BRANDS
 For jewelry/luxury/hospital/school:
-❌ "free audit", "no commitment", "quick call"
-✅ "exclusive consultation", "private demo", "personalized walkthrough"
+❌ NEVER: "free audit", "no commitment", "quick call"
+✅ ALWAYS: "exclusive consultation", "private demo", "personalized assessment"
 
-## RULE 7: 🛑 CTA - LOW PRESSURE, NATURAL
-❌ WRONG: "Would you be open to a 15-minute call this week?"
-✅ RIGHT: "Worth a quick chat?"
-✅ RIGHT: "Want me to show you how it works?"
-✅ RIGHT: "Curious to see a demo?"
-✅ RIGHT: "Open to a brief conversation?"
+## RULE 6: 🛑 HUMAN OPENING
+❌ "I came across your company while researching..."
+✅ "Saw your website yesterday - impressive setup."
+✅ "Your site caught my eye - solid operation."
 
-## RULE 8: 🛑 KEEP IT SHORT - UNDER 100 WORDS
+## RULE 7: 🛑 GRAMMAR - COMPLETE BUSINESS TYPE
+❌ "As a leading Retail in Lahore"
+✅ "As a leading jewelry retailer in Lahore"
+❌ "As a leading Healthcare in Pakistan"  
+✅ "As a leading healthcare provider in Pakistan"
+RULE: business type + retailer/provider/manufacturer/chain
+
+## RULE 8: 🛑 KEEP IT SHORT - 5-6 LINES MAX
 Long emails = AI-generated. Short = Human written.
-5-6 lines maximum. Every word must earn its place.
 
-## HUMAN EMAIL EXAMPLE:
-"Saw your website - solid product range.
+## PERFECT EMAIL EXAMPLE:
+"Saw your website - impressive jewelry collection.
 
-One thing: your contact form goes to email. No instant response.
-Potential customers probably bounce.
+I noticed you have multiple store locations but no real-time inventory sync.
+That usually means stock discrepancies between stores.
 
-A chatbot could answer their questions immediately. Even at 2am.
+A similar retailer fixed this in 6 weeks. Cut errors by half.
 
 Worth a quick chat?"
 
-Notice: Casual. Specific observation. Real problem. Simple solution. Short.
+Notice: 
+- "A similar retailer" NOT "We helped [their company]"
+- No repeated locations
+- No made-up percentages
+- Short and human
 """
 
 def generate_email(client: Groq, company_name: str, contact_name: str, faults_and_solutions: List[Dict], industry: str = "", sender_name: str = "", sender_company: str = "SolHud", sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud", research_data: str = "") -> Dict:
@@ -332,6 +319,27 @@ Solhod Team,
 
 def _clean_email_body(body: str) -> str:
     """Remove banned phrases, error messages, and fix common AI mistakes."""
+    
+    # === CRITICAL: Fix "We helped [target company]" FRAUD ===
+    # This must be fixed BEFORE any other processing
+    # Pattern: "We helped [Company Name]" -> "We helped a similar [industry] business"
+    import re
+    
+    # Find and fix "We helped [Company Name]" patterns
+    fraud_patterns = [
+        r"We helped ([A-Z][a-zA-Z\s]+) (automate|improve|streamline|reduce|increase)",
+        r"We've helped ([A-Z][a-zA-Z\s]+) (automate|improve|streamline|reduce|increase)",
+    ]
+    
+    for pattern in fraud_patterns:
+        matches = re.findall(pattern, body)
+        for match in matches:
+            company_in_match = match[0].strip()
+            # Replace with "a similar [industry] business"
+            old_phrase = f"We helped {company_in_match}"
+            body = body.replace(old_phrase, "We helped a similar business")
+            old_phrase2 = f"We've helped {company_in_match}"
+            body = body.replace(old_phrase2, "We've helped a similar business")
     
     # === CRITICAL: Remove error messages that leaked into emails ===
     error_patterns = [
