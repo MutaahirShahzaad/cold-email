@@ -322,9 +322,43 @@ Solhod Team,
     return result
 
 def _clean_email_body(body: str) -> str:
-    """Remove banned phrases and fix common AI mistakes."""
+    """Remove banned phrases, error messages, and fix common AI mistakes."""
     
-    # Banned phrases to remove completely
+    # === CRITICAL: Remove error messages that leaked into emails ===
+    error_patterns = [
+        "Unknown, unable to retrieve information",
+        "unable to retrieve",
+        "not available",
+        "N/A",
+        "null",
+        "None",
+        "Error:",
+        "error:",
+    ]
+    
+    for pattern in error_patterns:
+        if pattern in body:
+            # Remove the entire sentence containing error
+            sentences = body.split('. ')
+            cleaned = []
+            for s in sentences:
+                if pattern not in s:
+                    cleaned.append(s)
+            body = '. '.join(cleaned)
+    
+    # === Remove slash in industry names (unprofessional) ===
+    slash_fixes = [
+        ("Healthcare/Hospital", "healthcare facility"),
+        ("Healthcare / Hospital", "healthcare facility"),
+        ("Retail/Manufacturing", "retail business"),
+        ("Education/School", "educational institution"),
+        ("Automotive/Manufacturing", "automotive manufacturer"),
+        ("Textile/Manufacturing", "textile manufacturer"),
+    ]
+    for wrong, right in slash_fixes:
+        body = body.replace(wrong, right)
+    
+    # === BANNED PHRASES - Remove entire sentence ===
     banned_phrases = [
         "unique operational challenges",
         "streamline your operations", 
@@ -332,15 +366,16 @@ def _clean_email_body(body: str) -> str:
         "creates errors and delays",
         "leveraging AI",
         "I'm reaching out to",
+        "I am reaching out to",
         "free audit",
         "process audit",
         "efficiency check",
+        "complimentary audit",
+        "no commitment",
     ]
     
-    body_lower = body.lower()
     for phrase in banned_phrases:
-        if phrase.lower() in body_lower:
-            # Remove the entire sentence containing banned phrase
+        if phrase.lower() in body.lower():
             sentences = body.split('. ')
             cleaned_sentences = []
             for sentence in sentences:
@@ -348,10 +383,11 @@ def _clean_email_body(body: str) -> str:
                     cleaned_sentences.append(sentence)
             body = '. '.join(cleaned_sentences)
     
-    # Fix grammar: "As a leading [Industry]" -> "As a leading [industry] provider/manufacturer/retailer"
+    # === GRAMMAR FIXES ===
     grammar_fixes = {
         "As a leading Healthcare": "As a leading healthcare provider",
         "As a leading healthcare": "As a leading healthcare provider",
+        "As a leading Hospital": "As a leading hospital",
         "As a leading Retail": "As a leading retail chain",
         "As a leading retail": "As a leading retail chain",
         "As a leading Automotive Manufacturing": "As a leading automotive manufacturer",
@@ -360,13 +396,30 @@ def _clean_email_body(body: str) -> str:
         "As a leading textile": "As a leading textile manufacturer",
         "As a leading Education": "As a leading educational institution",
         "As a leading education": "As a leading educational institution",
-        "As a leading Hospital": "As a leading hospital",
         "As a leading Manufacturing": "As a leading manufacturer",
+        "As a leading School": "As a leading school",
+        "As a leading University": "As a leading university",
     }
     
     for wrong, right in grammar_fixes.items():
         if wrong in body:
             body = body.replace(wrong, right)
+    
+    # === Replace "free audit" with premium offer ===
+    body = body.replace("free audit", "exclusive consultation")
+    body = body.replace("Free audit", "Exclusive consultation")
+    body = body.replace("complimentary audit", "exclusive consultation")
+    
+    # === Remove duplicate sentences ===
+    sentences = body.split('. ')
+    seen = set()
+    unique_sentences = []
+    for s in sentences:
+        s_clean = s.strip().lower()
+        if s_clean not in seen and len(s_clean) > 10:
+            seen.add(s_clean)
+            unique_sentences.append(s.strip())
+    body = '. '.join(unique_sentences)
     
     return body
 
