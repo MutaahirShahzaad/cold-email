@@ -33,10 +33,10 @@ This system automates the entire workflow, allowing sales teams to focus on clos
 ## Key Components
 
 ### Sender Configuration
-- Name: Mutahier Shahzad
-- Company: Nexlab
-- Phone: 03224810131
-- LinkedIn: https://www.linkedin.com/in/mutahiershahzad/
+- Name: (Configured via SENDER_NAME env variable)
+- Company: SolHud
+- Phone: (Configured via SENDER_PHONE env variable)
+- LinkedIn: https://www.linkedin.com/company/solhud
 
 ### Email Templates
 1. **Initial Outreach**: Personalized with company research, identified gaps, and industry-specific examples

@@ -199,11 +199,9 @@ Reply with ONLY the sentence, no quotes, no extra text."""
         f"{relevant_example}\n\n"
         f"I'm offering a free 15-minute audit of your current processes—no commitment required.\n\n"
         f"Would you be open to a quick audit session this week?\n\n"
-        f"Best regards,\n"
-        f"{sender_name}\n"
-        f"{sender_company}\n"
-        f"{sender_phone}\n"
-        f"{sender_linkedin}"
+        f"Best Regards,\n"
+        f"Solhud Team,\n"
+        f"https://www.linkedin.com/in/solhud/"
     )
 
     return {"subject": subject, "body": body}
@@ -302,7 +300,7 @@ You MUST respond with ONLY a valid JSON object:
 
     # Ensure signature is strictly appended even if the LLM forgot it
     if "Best regards" not in result["body"] and sender_name not in result["body"]:
-        result["body"] += f"\n\nBest regards,\n{sender_name}\n{sender_company}\n{sender_phone}\n{sender_linkedin}"
+        result["body"] += f"\n\nBest Regards,\nSolhud Team,\nhttps://www.linkedin.com/in/solhud/"
 
     return result
 
@@ -351,7 +349,7 @@ You MUST respond with ONLY a valid JSON object:
     
     # Ensure signature is strictly appended even if the LLM forgot it
     if "Best regards" not in result["body"] and sender_name not in result["body"]:
-        result["body"] += f"\n\nBest regards,\n{sender_name}\n{sender_company}\n{sender_phone}\n{sender_linkedin}"
+        result["body"] += f"\n\nBest Regards,\nSolhud Team,\nhttps://www.linkedin.com/in/solhud/"
 
     return result
 

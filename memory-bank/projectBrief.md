@@ -24,7 +24,7 @@ An automated B2B lead research and email outreach system that uses AI to identif
 - B2B sales teams
 - Business development professionals
 - Marketing agencies
-- AI/Automation service providers (Nexlab)
+- AI/Automation service providers (SolHud)
 
 ## Success Metrics
 - Email open rates

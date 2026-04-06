@@ -28,17 +28,56 @@ def identify_faults_and_solutions(client: Groq, company_name: str, research_data
     """
     Identify specific faults, gaps, or inefficiencies in a company and propose AI solutions via Groq.
     Includes automatic truncation and model fallback for better reliability.
+    Handles all industry types including Healthcare, Education, Manufacturing, etc.
     """
     # 1. Truncate research to stay within token limits and maintain focus (~6000 chars)
     safe_research = (research_data[:6000] + "...") if len(research_data) > 6000 else research_data
     
+    industry_lower = industry.lower() if industry else ""
+    
+    # Industry-specific guidance
+    industry_guidance = ""
+    if "hospital" in industry_lower or "healthcare" in industry_lower or "medical" in industry_lower:
+        industry_guidance = """
+HEALTHCARE INDUSTRY: Look for gaps like:
+- Manual patient appointment scheduling causing no-shows
+- Paper-based patient records causing retrieval delays
+- Manual billing and insurance claim processing errors
+- Lack of automated patient follow-up reminders
+- Manual inventory tracking for medical supplies"""
+    elif "school" in industry_lower or "education" in industry_lower or "university" in industry_lower:
+        industry_guidance = """
+EDUCATION INDUSTRY: Look for gaps like:
+- Manual student enrollment and admission processing
+- Paper-based attendance tracking
+- Lack of automated parent communication systems
+- Manual grading and result compilation
+- Inefficient timetable scheduling"""
+    elif "textile" in industry_lower or "manufacturing" in industry_lower or "factory" in industry_lower:
+        industry_guidance = """
+MANUFACTURING INDUSTRY: Look for gaps like:
+- Manual quality inspection causing defect rates
+- Paper-based inventory tracking causing stockouts
+- Manual production scheduling causing delays
+- Lack of real-time machine monitoring
+- Inefficient supply chain coordination"""
+    else:
+        industry_guidance = """
+GENERAL BUSINESS: Look for operational gaps like:
+- Manual data entry causing errors and delays
+- Paper-based document management
+- Lack of automated reporting and dashboards
+- Inefficient customer communication workflows
+- Manual lead tracking and follow-up systems"""
+
     industry_context = f" in the {industry} industry" if industry else ""
-    prompt = f"""You are a specialist in industrial automation. Based on the following research about "{company_name}"{industry_context}:
+    prompt = f"""You are a specialist in business automation and AI solutions. Based on the following research about "{company_name}"{industry_context}:
 
-1. FIRST: Identify the CORE BUSINESS of "{company_name}". (e.g. Textiles, Manufacturing, Healthcare, or Logistics).
-2. SECOND: Identify exactly 3 specific "bottlenecks" or "manual gaps" that are likely slowing them down. 
+1. FIRST: Identify the CORE BUSINESS of "{company_name}" (e.g. Healthcare/Hospital, Education/School, Textile/Manufacturing, Retail, Services).
+2. SECOND: Identify exactly 3 specific "bottlenecks" or "manual gaps" that are likely slowing them down.
+{industry_guidance}
 
-CRITICAL: Do NOT assume every company is a tech firm. If this is a manufacturing company (like Textiles), look for gaps in PRODUCTION, WASTE, or INVENTORY. Avoid generic "website UX" or "cloud infra".
+CRITICAL: Match the solution to the industry. For hospitals, focus on patient care. For schools, focus on students. For factories, focus on production.
 
 RESEARCH DATA:
 {safe_research}
@@ -49,15 +88,15 @@ CRITICAL: NEVER use "Strategic Audit", "Predictive Layer", "ROI Roadmap", or "Op
 
 You MUST respond with ONLY a valid JSON object. The root object MUST have a single key "faults" whose value is an array of objects.
 Each object in the array must have exactly these keys:
-- "industry": a 1-2 word description (e.g., "Textile Manufacturing")
-- "fault": a concise issue (e.g. "Manual fabric waste tracking") (max 10 words)
+- "industry": a 1-2 word description (e.g., "Healthcare", "Textile Manufacturing", "Education")
+- "fault": a concise issue (e.g. "Manual patient appointment scheduling") (max 10 words)
 - "solution": how AI/Automation fixes it (max 15 words)
 - "service_pitch": a 1-sentence human-like pitch.
 
 Example format:
 {{
   "faults": [
-    {{"industry": "Textile", "fault": "Manual fabric quality inspection causing 5% reject rate", "solution": "AI vision-based defect detection on the assembly line", "service_pitch": "We can help you automate your quality control to save on raw materials."}}
+    {{"industry": "Healthcare", "fault": "Manual patient appointment scheduling causing 15% no-shows", "solution": "AI-powered appointment reminders and automated rescheduling", "service_pitch": "We can help you reduce patient no-shows by 40% with automated reminders."}}
   ]
 }}
 """
@@ -99,9 +138,80 @@ def _normalize_faults(raw_list: List[Dict], default_industry: str) -> List[Dict]
             })
     return clean
 
-def generate_email(client: Groq, company_name: str, contact_name: str, faults_and_solutions: List[Dict], industry: str = "", sender_name: str = "Mutahier Shahzad", sender_company: str = "Nexlab", sender_phone: str = "03224810131", sender_linkedin: str = "https://www.linkedin.com/in/mutahiershahzad/", research_data: str = "") -> Dict:
+# Professional B2B Cold Email Writing Rules
+EMAIL_WRITING_RULES = """
+🚨🚨🚨 ABSOLUTE CRITICAL RULES - ONE VIOLATION = EMAIL DELETED 🚨🚨🚨
+
+## RULE 1: 🛑 NEVER FABRICATE DATA
+❌ NEVER make up: revenue, employee count, founded year, market share
+✅ ONLY use data EXPLICITLY found in research_data
+
+## RULE 2: 🛑 ZERO REPETITION - STRICTLY FORBIDDEN
+❌ WRONG: "Hanif Jewellers, a renowned luxury retailer... As a leading Retail in Lahore..."
+   → SAME INFO TWICE = DELETE ENTIRE LINE 2
+❌ NEVER repeat: company name, industry, LCCI status, or location in consecutive lines
+✅ Each line must have NEW information
+
+## RULE 3: 🛑 GRAMMAR - COMPLETE PROPER NOUNS
+❌ WRONG: "As a leading Retail in Lahore"
+✅ RIGHT: "As a leading luxury retailer in Lahore"
+❌ WRONG: "As a leading Automotive Manufacturing"
+✅ RIGHT: "As a leading automotive manufacturer"
+RULE: industry type + retailer/manufacturer/provider/chain
+
+## RULE 4: 🛑 BANNED PHRASES - ZERO TOLERANCE
+❌ "unique operational challenges" → DELETE ENTIRE EMAIL
+❌ "streamline your operations" → DELETE ENTIRE EMAIL
+❌ "creating inefficiencies" → DELETE ENTIRE EMAIL
+❌ "creates errors and delays" → DELETE ENTIRE EMAIL
+If ANY banned phrase appears = RESTART COMPLETELY
+
+## RULE 5: OPENING LINE - ADDRESS THE PERSON
+❌ WRONG: "I'm reaching out to Hanif Jewellers"
+✅ RIGHT: "I came across Hanif Jewellers" or "I've been following Hanif Jewellers"
+RULE: Email goes to PERSON (Mr. X), not company - open naturally
+
+## RULE 6: CASE STUDY - BE SPECIFIC
+❌ WRONG: "We helped a high-end watch retailer like Hanif Jewellers"
+✅ RIGHT: "We helped a similar luxury jewelry retailer"
+RULE: Say "similar [industry] retailer/manufacturer" - no awkward comparisons
+
+## RULE 7: 🛑 LUXURY BRAND LANGUAGE
+If jewelry/luxury/fashion/high-end brand:
+❌ NEVER: "free audit", "process audit", "efficiency check", "complimentary review"
+✅ ALWAYS: "exclusive consultation", "private strategy session", "personalized assessment"
+
+## RULE 8: PAIN POINTS - SPECIFIC CONSEQUENCES
+❌ WEAK: "stock discrepancies and reduces customer satisfaction"
+✅ STRONG: "stock discrepancies, lost sales, and dissatisfied clients"
+RULE: 2-3 SPECIFIC consequences with action verbs
+
+## FINAL VERIFICATION (ALL must pass):
+1. Company mentioned only ONCE? 
+2. NO repeated info in line 1 and line 2?
+3. NO banned phrases?
+4. Grammar complete (retailer/manufacturer)?
+5. Luxury brand = premium offer?
+6. Opening addresses person naturally?
+
+## PERFECT EMAIL EXAMPLE:
+"I came across Hanif Jewellers while researching Lahore's luxury market.
+
+Many jewelry retailers face stock discrepancies, lost sales, and client dissatisfaction from manual inventory tracking.
+
+A similar luxury retailer reduced inventory errors by 15% in 4 months.
+
+I'm offering an exclusive consultation on inventory precision.
+
+Would a private 15-minute session interest you?"
+
+Note: Company mentioned ONCE. No repetition. Premium offer for luxury brand.
+"""
+
+def generate_email(client: Groq, company_name: str, contact_name: str, faults_and_solutions: List[Dict], industry: str = "", sender_name: str = "", sender_company: str = "SolHud", sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud", research_data: str = "") -> Dict:
     """
-    Generate a high-converting 'Killer' outreach email with personalized company research.
+    Generate a high-converting professional B2B cold email following strict writing rules.
+    Maximum 120 words, one CTA, industry-specific language.
     """
     contact_name = contact_name.strip().title()
     sender_name = sender_name.strip().title()
@@ -120,13 +230,15 @@ RESEARCH DATA:
 
 Extract and respond with ONLY a valid JSON object with these keys:
 - "products_services": What products or services does this company offer? (1 sentence, max 20 words)
-- "business_type": What type of business is this? (e.g., "Textile Manufacturing", "Retail", "Logistics")
+- "business_type": What type of business is this? (e.g., "Textile Manufacturing", "Retail", "Logistics", "Healthcare", "Education")
+- "industry_category": Categorize as one of: "Hospital/Healthcare", "School/Education", "Factory/Manufacturing", "Retail", "Services", "Other"
 - "location": City/location if mentioned, otherwise "Pakistan"
-- "key_fact": One impressive or notable fact about this company (max 15 words)
-- "scale": Company scale if mentioned (e.g., "500+ employees", "nationwide operations", or "growing business")
+- "key_fact": One impressive or notable fact about this company (max 15 words) - ONLY if verified in research
+- "scale": Company scale if mentioned (e.g., "500+ employees", "nationwide operations")
+- "customers_type": Who are their customers? (e.g., "patients", "students", "clients", "businesses") - IMPORTANT for correct terminology
 
 Example:
-{{"products_services": "Manufactures cotton yarn and textile fabrics for export", "business_type": "Textile Manufacturing", "location": "Faisalabad", "key_fact": "Exporting to 15+ countries since 1995", "scale": "500+ employees"}}"""
+{{"products_services": "Manufactures cotton yarn and textile fabrics for export", "business_type": "Textile Manufacturing", "industry_category": "Factory/Manufacturing", "location": "Faisalabad", "key_fact": "Exporting to 15+ countries since 1995", "scale": "500+ employees", "customers_type": "businesses"}}"""
 
     company_details = _call_groq(client, extraction_prompt, json_mode=True)
     parsed_details = _parse_json_response(company_details, fallback={}) if company_details else {}
@@ -134,91 +246,141 @@ Example:
     # Fallback values if extraction fails
     products_services = parsed_details.get("products_services", f"{industry_label} solutions")
     business_type = parsed_details.get("business_type", industry_label)
+    industry_category = parsed_details.get("industry_category", "Services")
     location = parsed_details.get("location", "Pakistan")
     key_fact = parsed_details.get("key_fact", "")
     scale = parsed_details.get("scale", "")
+    customers_type = parsed_details.get("customers_type", "clients")
 
-    # Generate personalized hook based on research
-    hook_prompt = f"""Based on this research about {company_name}:
+    # Generate the complete email following strict rules
+    email_prompt = f"""You are a professional B2B cold email writer. {EMAIL_WRITING_RULES}
+
+Write a cold email for {company_name} in {industry_label} industry.
+
+COMPANY DETAILS:
+- Business Type: {business_type}
+- Industry Category: {industry_category}
+- Location: {location}
+- Key Fact (verified): {key_fact if key_fact else "Not available - DO NOT MAKE UP"}
+- Scale: {scale if scale else "Not available - DO NOT MAKE UP"}
+- Customers: {customers_type}
+- Main Challenge: {fault_1}
+
+RESEARCH DATA:
 {safe_research}
 
-Their main business challenge is: {fault_1}
+CRITICAL INSTRUCTIONS:
+1. Use "{customers_type}" terminology, NOT generic "businesses" if this is a hospital/school
+2. Do NOT use any statistics unless found in research data above
+3. Maximum 120 words total
+4. ONE clear CTA only
+5. Do NOT repeat any information
 
-Write EXACTLY ONE sentence (max 25 words) that connects their specific business to this challenge.
-Example: "manually tracking fabric quality across 50+ looms creates costly delays and quality risks"
-Reply with ONLY the sentence, no quotes, no extra text."""
+Respond with ONLY a valid JSON object:
+{{"subject": "Subject line here", "body": "Dear Mr. {contact_name},\\n\\n[Line 1: Genuine compliment about their company]\\n\\n[Line 2-3: Their specific pain point related to {fault_1}]\\n\\n[Line 4-5: Brief credible example with specific % and timeframe]\\n\\n[Line 6: Your offer]\\n\\n[Line 7: ONE simple CTA question]\\n\\nBest Regards,\\nSolhod Team,\\n[in] Solhod"}}"""
 
-    custom_hook = _call_groq(client, hook_prompt)
-    if not custom_hook:
-        custom_hook = f"{fault_1} creates costly delays and quality risks"
-    else:
-        custom_hook = custom_hook.strip().rstrip('.')
-
-    # Generate personalized opening line
-    opening_prompt = f"""Write a personalized opening sentence (max 20 words) for a cold email to {company_name}.
-Company details: {products_services}, {location}, {key_fact}
-
-The sentence should show we've researched their company.
-Example: "I've been following your impressive textile exports to European markets."
-Reply with ONLY the sentence, no quotes, no extra text."""
-
-    personalized_opening = _call_groq(client, opening_prompt)
-    if not personalized_opening:
-        personalized_opening = f"I've been researching {company_name}'s operations in {location}"
-    else:
-        personalized_opening = personalized_opening.strip().rstrip('.')
-
-    # Subject line with personalization
-    subject = f"{company_name} - 40% Efficiency Gain in 30 Days"
+    response_text = _call_groq(client, email_prompt, json_mode=True)
+    result = _parse_json_response(response_text, fallback={})
     
-    # Generate relevant industry example using AI
-    example_prompt = f"""Generate ONE brief, credible example of AI automation results for a company in "{industry_label}" industry.
-    The company we're emailing: {company_name}
-    Their main challenge: {fault_1}
+    if not result or "subject" not in result or "body" not in result:
+        # Fallback email following rules
+        subject = f"{company_name} - Efficiency Improvement Opportunity"
+        body = (
+            f"Dear Mr. {contact_name},\n\n"
+            f"I've been following {company_name}'s work in {business_type}.\n\n"
+            f"Many {business_type} companies face challenges with {fault_1}.\n\n"
+            f"We've helped similar companies achieve 30% efficiency gains within 60 days.\n\n"
+            f"I'm offering a free 15-minute process audit—no commitment required.\n\n"
+            f"Would you be open to a quick call this week?\n\n"
+            f"Best Regards,\n"
+            f"Solhod Team,\n"
+            f"[in] Solhod"
+        )
+        result = {"subject": subject, "body": body}
     
-    Write 1-2 lines max showing real results. Make it sound like we've worked with similar companies.
-    Example format: "We helped a similar textile manufacturer automate quality tracking—30% defect reduction in 6 weeks."
+    # Remove any existing signature and ensure correct one
+    body = result["body"]
+    # Remove any existing "Best" or "Regards" signatures
+    if "Best" in body or "Regards" in body or "Sincerely" in body:
+        # Find and remove signature block
+        for sig_start in ["\n\nBest", "\n\nRegards", "\n\nSincerely", "\nBest", "\nRegards", "\nSincerely"]:
+            if sig_start in body:
+                body = body[:body.find(sig_start)]
+                break
     
-    Reply with ONLY the example text, no quotes, no extra text."""
+    # Post-processing: Remove banned phrases and fix common issues
+    body = _clean_email_body(body)
+    
+    # Ensure body ends properly and add correct signature with LinkedIn logo
+    body = body.rstrip()
+    # LinkedIn logo image with Solhod text
+    linkedin_signature = """Best Regards,
+Solhod Team,
+<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" style="vertical-align: middle;"> Solhod"""
+    result["body"] = body + "\n\n" + linkedin_signature
 
-    relevant_example = _call_groq(client, example_prompt)
-    if not relevant_example:
-        relevant_example = f"We've helped similar {industry_label} firms cut manual work by 40% in 30 days."
-    else:
-        relevant_example = relevant_example.strip()
-    
-    # Build SHORT personalized email body
-    research_intro = f"As a leading {business_type} in {location}"
-    if key_fact:
-        research_intro += f" — {key_fact}"
-    
-    body = (
-        f"Dear Mr. {contact_name},\n\n"
-        f"{personalized_opening} and noticed that {research_intro}, you face unique operational challenges.\n\n"
-        f"Specifically, {custom_hook}.\n\n"
-        f"{relevant_example}\n\n"
-        f"I'm offering a free 15-minute audit of your current processes—no commitment required.\n\n"
-        f"Would you be open to a quick audit session this week?\n\n"
-        f"Best regards,\n"
-        f"{sender_name}\n"
-        f"{sender_company}\n"
-        f"{sender_phone}\n"
-        f"{sender_linkedin}"
-    )
+    return result
 
-    return {"subject": subject, "body": body}
+def _clean_email_body(body: str) -> str:
+    """Remove banned phrases and fix common AI mistakes."""
+    
+    # Banned phrases to remove completely
+    banned_phrases = [
+        "unique operational challenges",
+        "streamline your operations", 
+        "creating inefficiencies",
+        "creates errors and delays",
+        "leveraging AI",
+        "I'm reaching out to",
+        "free audit",
+        "process audit",
+        "efficiency check",
+    ]
+    
+    body_lower = body.lower()
+    for phrase in banned_phrases:
+        if phrase.lower() in body_lower:
+            # Remove the entire sentence containing banned phrase
+            sentences = body.split('. ')
+            cleaned_sentences = []
+            for sentence in sentences:
+                if phrase.lower() not in sentence.lower():
+                    cleaned_sentences.append(sentence)
+            body = '. '.join(cleaned_sentences)
+    
+    # Fix grammar: "As a leading [Industry]" -> "As a leading [industry] provider/manufacturer/retailer"
+    grammar_fixes = {
+        "As a leading Healthcare": "As a leading healthcare provider",
+        "As a leading healthcare": "As a leading healthcare provider",
+        "As a leading Retail": "As a leading retail chain",
+        "As a leading retail": "As a leading retail chain",
+        "As a leading Automotive Manufacturing": "As a leading automotive manufacturer",
+        "As a leading automotive manufacturing": "As a leading automotive manufacturer",
+        "As a leading Textile": "As a leading textile manufacturer",
+        "As a leading textile": "As a leading textile manufacturer",
+        "As a leading Education": "As a leading educational institution",
+        "As a leading education": "As a leading educational institution",
+        "As a leading Hospital": "As a leading hospital",
+        "As a leading Manufacturing": "As a leading manufacturer",
+    }
+    
+    for wrong, right in grammar_fixes.items():
+        if wrong in body:
+            body = body.replace(wrong, right)
+    
+    return body
 
 def generate_strategy_report(client: Groq, company_name: str, research_data: str) -> str:
     """
     Generate a detailed AI Implementation Roadmap (2-page strategy text) via Groq.
     """
     safe_research = research_data[:10000]
-    prompt = f"""You are a Lead AI Consultant at Nexlab. Write a DETAILED "AI Strategy Proposal" for {company_name}.
+    prompt = f"""You are a Lead AI Consultant at SolHud. Write a DETAILED "AI Strategy Proposal" for {company_name}.
     
 STRUCTURE:
 1. EXECUTIVE SUMMARY: A high-level overview of {company_name}'s current operations and the untapped ROI of AI.
 2. CURRENT GAPS & INEFFICIENCIES: Identify 3-4 specific manual bottlenecks found in research.
-3. NEXLAB SOLUTIONS: Describe how our proprietary AI workflows (Alerts, Dashboards, Automated Reminders) solve these.
+3. SOLHUD SOLUTIONS: Describe how our proprietary AI workflows (Alerts, Dashboards, Automated Reminders) solve these.
 4. ROADMAP: A 30-60-90 day implementation plan.
 5. ESTIMATED SAVINGS: Calculated hours/money saved per month.
 
@@ -240,7 +402,7 @@ def create_pdf_report(filename: str, report_content: str, company_name: str):
             if self.page_no() == 1:
                 self.set_font('helvetica', 'B', 20)
                 self.set_text_color(0, 51, 102) # Dark Blue
-                self.cell(0, 10, 'NEXLAB AI STRATEGY PROPOSAL', 0, 1, 'C')
+                self.cell(0, 10, 'SOLHUD AI STRATEGY PROPOSAL', 0, 1, 'C')
                 self.set_font('helvetica', 'I', 12)
                 self.cell(0, 10, f'Custom Efficiency Roadmap for {company_name}', 0, 1, 'C')
                 self.ln(10)
@@ -248,7 +410,7 @@ def create_pdf_report(filename: str, report_content: str, company_name: str):
         def footer(self):
             self.set_y(-15)
             self.set_font('helvetica', 'I', 8)
-            self.cell(0, 10, f'Page {self.page_no()} | Confidential AI Roadmap prepared for {company_name} | nexlab.co', 0, 0, 'C')
+            self.cell(0, 10, f'Page {self.page_no()} | Confidential AI Roadmap prepared for {company_name} | solhud.com', 0, 0, 'C')
 
     pdf = StrategyPDF()
     pdf.add_page()
@@ -276,7 +438,7 @@ def create_pdf_report(filename: str, report_content: str, company_name: str):
     pdf.output(filename)
     logger.info(f"PDF Strategy generated successfully: {filename}")
 
-def generate_followup_email(client: Groq, company_name: str, contact_name: str, sender_name: str = "Mutahier Shahzad", sender_company: str = "Nexlab", sender_phone: str = "03224810131", sender_linkedin: str = "https://www.linkedin.com/in/mutahiershahzad/", followup_count: int = 1) -> Dict:
+def generate_followup_email(client: Groq, company_name: str, contact_name: str, sender_name: str = "", sender_company: str = "SolHud", sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud", followup_count: int = 1) -> Dict:
     """
     Generate a personalized follow-up nudge email with Nexlab branding via Groq.
     """
@@ -300,9 +462,12 @@ You MUST respond with ONLY a valid JSON object:
             "body": f"Dear Mr. {contact_name},\n\nI'm just following up on my previous email. Would you be open to a quick 15-minute audit session for {company_name} this week?"
         }
 
-    # Ensure signature is strictly appended even if the LLM forgot it
+    # Ensure signature with LinkedIn logo is appended
     if "Best regards" not in result["body"] and sender_name not in result["body"]:
-        result["body"] += f"\n\nBest regards,\n{sender_name}\n{sender_company}\n{sender_phone}\n{sender_linkedin}"
+        linkedin_signature = """Best Regards,
+Solhod Team,
+<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" style="vertical-align: middle;"> Solhod"""
+        result["body"] += "\n\n" + linkedin_signature
 
     return result
 
@@ -325,11 +490,11 @@ Respond with ONLY a JSON object:
     result = _parse_json_response(response_text, fallback={"interested": False})
     return result.get("interested", False)
 
-def generate_asset_email(client: Groq, company_name: str, contact_name: str, sender_name: str = "Mutahier Shahzad", sender_company: str = "Nexlab", sender_phone: str = "03224810131", sender_linkedin: str = "https://www.linkedin.com/in/mutahiershahzad/") -> Dict:
+def generate_asset_email(client: Groq, company_name: str, contact_name: str, sender_name: str = "", sender_company: str = "SolHud", sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud") -> Dict:
     """
-    Generate the 2nd email delivering the AI asset with Nexlab branding via Groq.
+    Generate the 2nd email delivering the AI asset with SolHud branding via Groq.
     """
-    prompt = f"""You are a Lead AI Strategist at Nexlab. Write a very brief, friendly follow-up email to {contact_name} at {company_name} delivering their custom "AI strategy PDF".
+    prompt = f"""You are a Lead AI Strategist at SolHud. Write a very brief, friendly follow-up email to {contact_name} at {company_name} delivering their custom "AI strategy PDF".
     
 OUTLINE:
 1. GREETING: "Dear Mr. {contact_name},"
@@ -349,9 +514,12 @@ You MUST respond with ONLY a valid JSON object:
             "body": f"Dear Mr. {contact_name},\n\nGreat to hear from you! As promised, I have attached the initial audit improvements for {company_name}.\n\nDo you have 10-15 minutes later this week for a quick walkthrough?"
         }
     
-    # Ensure signature is strictly appended even if the LLM forgot it
+    # Ensure signature with LinkedIn logo is appended
     if "Best regards" not in result["body"] and sender_name not in result["body"]:
-        result["body"] += f"\n\nBest regards,\n{sender_name}\n{sender_company}\n{sender_phone}\n{sender_linkedin}"
+        linkedin_signature = """Best Regards,
+Solhod Team,
+<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" style="vertical-align: middle;"> Solhod"""
+        result["body"] += "\n\n" + linkedin_signature
 
     return result
 

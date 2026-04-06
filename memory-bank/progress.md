@@ -36,7 +36,7 @@
 - [x] Multi-source support
 - [x] Configuration persistence
 
-## Current Version: 1.0
+## Current Version: 1.0.1
 
 ## Recent Milestones
 1. Implemented AI-powered email personalization

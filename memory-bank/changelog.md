@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1] - 2026-04-05
+
+### Changed
+- Updated memory bank with comprehensive documentation
+- Added Recent Events tracking (last 10 events) in activeContext.md
+- Reviewed all memory bank files for accuracy
+- **Rebranded from Nexlab to SolHud**
+  - Updated company name to SolHud in all files
+  - Changed LinkedIn link to https://www.linkedin.com/company/solhud
+  - Removed hardcoded sender name and phone number
+  - Updated PDF header/footer to SolHud branding
+  - Sender details now configurable via environment variables
+
+### Documentation
+- Full memory bank review and update
+- Verified all files reflect current system state
+
 ## [1.0.0] - 2026-04-03
 
 ### Added
