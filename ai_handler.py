@@ -138,74 +138,83 @@ def _normalize_faults(raw_list: List[Dict], default_industry: str) -> List[Dict]
             })
     return clean
 
-# Professional B2B Cold Email Writing Rules
+# Professional B2B Cold Email Writing Rules - HUMAN & NATURAL
 EMAIL_WRITING_RULES = """
-🚨🚨🚨 ABSOLUTE CRITICAL RULES - ONE VIOLATION = EMAIL DELETED 🚨🚨🚨
+🚨🚨🚨 MAKE IT SOUND HUMAN - NOT AI-GENERATED 🚨🚨🚨
 
-## RULE 1: 🛑 NEVER FABRICATE DATA
-❌ NEVER make up: revenue, employee count, founded year, market share
-✅ ONLY use data EXPLICITLY found in research_data
+## CORE PRINCIPLE: Write like you're talking to a friend, not a marketing bot
 
-## RULE 2: 🛑 ZERO REPETITION - STRICTLY FORBIDDEN
-❌ WRONG: "Hanif Jewellers, a renowned luxury retailer... As a leading Retail in Lahore..."
-   → SAME INFO TWICE = DELETE ENTIRE LINE 2
-❌ NEVER repeat: company name, industry, LCCI status, or location in consecutive lines
-✅ Each line must have NEW information
+## RULE 1: 🛑 HUMAN OPENING - NEVER ROBOTIC
+❌ WRONG: "I came across your company while researching..."
+❌ WRONG: "I've been following your company's work..."
+❌ WRONG: "I'm reaching out to..."
+✅ RIGHT: "Saw your website yesterday - impressive setup."
+✅ RIGHT: "Your website caught my eye this week."
+✅ RIGHT: "Just browsed through your site - you've got a solid operation."
 
-## RULE 3: 🛑 GRAMMAR - COMPLETE PROPER NOUNS
-❌ WRONG: "As a leading Retail in Lahore"
-✅ RIGHT: "As a leading luxury retailer in Lahore"
-❌ WRONG: "As a leading Automotive Manufacturing"
-✅ RIGHT: "As a leading automotive manufacturer"
-RULE: industry type + retailer/manufacturer/provider/chain
+RULE: Sound casual, like you actually visited their site naturally
 
-## RULE 4: 🛑 BANNED PHRASES - ZERO TOLERANCE
-❌ "unique operational challenges" → DELETE ENTIRE EMAIL
-❌ "streamline your operations" → DELETE ENTIRE EMAIL
-❌ "creating inefficiencies" → DELETE ENTIRE EMAIL
-❌ "creates errors and delays" → DELETE ENTIRE EMAIL
-If ANY banned phrase appears = RESTART COMPLETELY
+## RULE 2: 🛑 SPECIFIC WEBSITE/COMPANY OBSERVATION
+❌ WRONG: "As a leading healthcare provider..."
+✅ RIGHT: "I noticed your patient booking form is still manual..."
+✅ RIGHT: "Your product catalog is great, but no instant chat option..."
+✅ RIGHT: "The website loads fast, but I couldn't find real-time inventory..."
 
-## RULE 5: OPENING LINE - ADDRESS THE PERSON
-❌ WRONG: "I'm reaching out to Hanif Jewellers"
-✅ RIGHT: "I came across Hanif Jewellers" or "I've been following Hanif Jewellers"
-RULE: Email goes to PERSON (Mr. X), not company - open naturally
+RULE: Mention something SPECIFIC you noticed about THEIR website/business
 
-## RULE 6: CASE STUDY - BE SPECIFIC
-❌ WRONG: "We helped a high-end watch retailer like Hanif Jewellers"
-✅ RIGHT: "We helped a similar luxury jewelry retailer"
-RULE: Say "similar [industry] retailer/manufacturer" - no awkward comparisons
+## RULE 3: 🛑 REAL VALUE - HOW AI HELPS THEIR WEBSITE/BUSINESS
+❌ WRONG: "We help streamline operations and improve efficiency"
+✅ RIGHT: "An AI chatbot on your site could answer customer queries 24/7 - even when your team is offline."
+✅ RIGHT: "Automated inventory alerts would notify you before stock runs out, not after."
+✅ RIGHT: "A simple AI form could pre-qualify leads while you sleep."
 
-## RULE 7: 🛑 LUXURY BRAND LANGUAGE
-If jewelry/luxury/fashion/high-end brand:
-❌ NEVER: "free audit", "process audit", "efficiency check", "complimentary review"
-✅ ALWAYS: "exclusive consultation", "private strategy session", "personalized assessment"
+RULE: Explain ONE specific thing AI can do for THEIR website/business
 
-## RULE 8: PAIN POINTS - SPECIFIC CONSEQUENCES
-❌ WEAK: "stock discrepancies and reduces customer satisfaction"
-✅ STRONG: "stock discrepancies, lost sales, and dissatisfied clients"
-RULE: 2-3 SPECIFIC consequences with action verbs
+## RULE 4: 🛑 CONVERSATIONAL TONE - LIKE A FRIEND
+❌ WRONG: "Many healthcare providers face operational challenges..."
+✅ RIGHT: "Most hospitals I talk to struggle with patient no-shows. It's frustrating."
+✅ RIGHT: "Pretty common problem actually - manual tracking eats up hours."
+✅ RIGHT: "I've seen this before. The fix is simpler than you'd think."
 
-## FINAL VERIFICATION (ALL must pass):
-1. Company mentioned only ONCE? 
-2. NO repeated info in line 1 and line 2?
-3. NO banned phrases?
-4. Grammar complete (retailer/manufacturer)?
-5. Luxury brand = premium offer?
-6. Opening addresses person naturally?
+RULE: Use contractions (it's, you'd, I've), casual phrases, real emotions
 
-## PERFECT EMAIL EXAMPLE:
-"I came across Hanif Jewellers while researching Lahore's luxury market.
+## RULE 5: 🛑 BANNED PHRASES - AI DETECTION MARKERS
+❌ "streamline operations" - too corporate
+❌ "operational challenges" - AI flag
+❌ "efficiency gains" - marketing speak
+❌ "leveraging AI" - buzzword
+❌ "cutting-edge solutions" - cliché
+❌ "optimize workflows" - robotic
+❌ "I'm reaching out" - cold email template
+❌ "I came across your company" - obvious AI
 
-Many jewelry retailers face stock discrepancies, lost sales, and client dissatisfaction from manual inventory tracking.
+## RULE 6: 🛑 PREMIUM OFFER FOR PREMIUM BRANDS
+For jewelry/luxury/hospital/school:
+❌ "free audit", "no commitment", "quick call"
+✅ "exclusive consultation", "private demo", "personalized walkthrough"
 
-A similar luxury retailer reduced inventory errors by 15% in 4 months.
+## RULE 7: 🛑 CTA - LOW PRESSURE, NATURAL
+❌ WRONG: "Would you be open to a 15-minute call this week?"
+✅ RIGHT: "Worth a quick chat?"
+✅ RIGHT: "Want me to show you how it works?"
+✅ RIGHT: "Curious to see a demo?"
+✅ RIGHT: "Open to a brief conversation?"
 
-I'm offering an exclusive consultation on inventory precision.
+## RULE 8: 🛑 KEEP IT SHORT - UNDER 100 WORDS
+Long emails = AI-generated. Short = Human written.
+5-6 lines maximum. Every word must earn its place.
 
-Would a private 15-minute session interest you?"
+## HUMAN EMAIL EXAMPLE:
+"Saw your website - solid product range.
 
-Note: Company mentioned ONCE. No repetition. Premium offer for luxury brand.
+One thing: your contact form goes to email. No instant response.
+Potential customers probably bounce.
+
+A chatbot could answer their questions immediately. Even at 2am.
+
+Worth a quick chat?"
+
+Notice: Casual. Specific observation. Real problem. Simple solution. Short.
 """
 
 def generate_email(client: Groq, company_name: str, contact_name: str, faults_and_solutions: List[Dict], industry: str = "", sender_name: str = "", sender_company: str = "SolHud", sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud", research_data: str = "") -> Dict:
@@ -252,46 +261,46 @@ Example:
     scale = parsed_details.get("scale", "")
     customers_type = parsed_details.get("customers_type", "clients")
 
-    # Generate the complete email following strict rules
-    email_prompt = f"""You are a professional B2B cold email writer. {EMAIL_WRITING_RULES}
+    # Generate the complete email following HUMAN rules
+    email_prompt = f"""You are writing a personal, casual cold email - NOT a marketing email. Sound like a real person.
 
-Write a cold email for {company_name} in {industry_label} industry.
+{EMAIL_WRITING_RULES}
 
-COMPANY DETAILS:
-- Business Type: {business_type}
-- Industry Category: {industry_category}
-- Location: {location}
-- Key Fact (verified): {key_fact if key_fact else "Not available - DO NOT MAKE UP"}
-- Scale: {scale if scale else "Not available - DO NOT MAKE UP"}
-- Customers: {customers_type}
-- Main Challenge: {fault_1}
+TARGET: {company_name} ({business_type} in {location})
+CONTACT: Mr. {contact_name}
+MAIN ISSUE: {fault_1}
+CUSTOMERS: {customers_type}
 
-RESEARCH DATA:
-{safe_research}
+RESEARCH SNIPPETS:
+{safe_research[:2000]}
 
-CRITICAL INSTRUCTIONS:
-1. Use "{customers_type}" terminology, NOT generic "businesses" if this is a hospital/school
-2. Do NOT use any statistics unless found in research data above
-3. Maximum 120 words total
-4. ONE clear CTA only
-5. Do NOT repeat any information
+WRITE A HUMAN EMAIL:
+1. Opening: Casual, like you just saw their website. "Saw your site..." or "Came across..."
+2. Observation: Something SPECIFIC about their business/website you noticed
+3. Problem: Mention {fault_1} casually - use ATTRACTIVE alternatives:
+   - Instead of "operational challenges" → "time-consuming tasks" or "daily hassles"
+   - Instead of "inefficiencies" → "stuff that slows you down" or "repetitive work"
+   - Instead of "bottlenecks" → "stuck points" or "wait times"
+4. Solution: ONE specific AI fix - "A simple chatbot could..." or "Automated alerts would..."
+5. CTA: Low pressure - "Worth a quick chat?" or "Curious to see a demo?"
 
-Respond with ONLY a valid JSON object:
-{{"subject": "Subject line here", "body": "Dear Mr. {contact_name},\\n\\n[Line 1: Genuine compliment about their company]\\n\\n[Line 2-3: Their specific pain point related to {fault_1}]\\n\\n[Line 4-5: Brief credible example with specific % and timeframe]\\n\\n[Line 6: Your offer]\\n\\n[Line 7: ONE simple CTA question]\\n\\nBest Regards,\\nSolhod Team,\\n[in] Solhod"}}"""
+Keep it UNDER 80 words. Sound like a friend, not a company.
+
+Respond with ONLY valid JSON:
+{{"subject": "Short subject (under 8 words)", "body": "Dear Mr. {contact_name},\\n\\n[Your casual email body - 5-6 lines max]\\n\\nBest Regards,\\nSolhod Team,\\n[in] Solhod"}}"""
 
     response_text = _call_groq(client, email_prompt, json_mode=True)
     result = _parse_json_response(response_text, fallback={})
     
     if not result or "subject" not in result or "body" not in result:
-        # Fallback email following rules
-        subject = f"{company_name} - Efficiency Improvement Opportunity"
+        # Fallback email - HUMAN TONE
+        subject = f"{company_name} - quick question"
         body = (
             f"Dear Mr. {contact_name},\n\n"
-            f"I've been following {company_name}'s work in {business_type}.\n\n"
-            f"Many {business_type} companies face challenges with {fault_1}.\n\n"
-            f"We've helped similar companies achieve 30% efficiency gains within 60 days.\n\n"
-            f"I'm offering a free 15-minute process audit—no commitment required.\n\n"
-            f"Would you be open to a quick call this week?\n\n"
+            f"Saw your website - solid {business_type} operation.\n\n"
+            f"One thing: {fault_1.lower()}. Pretty common issue.\n\n"
+            f"A simple automation could fix this. Took another client 3 weeks.\n\n"
+            f"Worth a quick chat?\n\n"
             f"Best Regards,\n"
             f"Solhod Team,\n"
             f"[in] Solhod"
@@ -361,7 +370,9 @@ def _clean_email_body(body: str) -> str:
     # === BANNED PHRASES - Remove entire sentence ===
     banned_phrases = [
         "unique operational challenges",
-        "streamline your operations", 
+        "operational challenges",
+        "streamline your operations",
+        "streamline operations",
         "creating inefficiencies",
         "creates errors and delays",
         "leveraging AI",
@@ -372,6 +383,16 @@ def _clean_email_body(body: str) -> str:
         "efficiency check",
         "complimentary audit",
         "no commitment",
+        "operational inefficiencies",
+        "workflow bottlenecks",
+        "manual bottlenecks",
+        "improve efficiency",
+        "efficiency gains",
+        "optimize your",
+        "cutting-edge",
+        "innovative solutions",
+        "leading provider",
+        "industry leader",
     ]
     
     for phrase in banned_phrases:
