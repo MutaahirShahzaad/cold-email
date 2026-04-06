@@ -14,6 +14,11 @@ KEY FIXES APPLIED:
 8. Research verification before making claims
 9. Human-sounding opening lines
 10. Single CTA only
+11. Temperature lowered to 0.3 for strict rule-following
+12. Comprehensive error string detection
+13. All banned phrases caught including "cutting-edge", "assisted a leading"
+14. "noticed that" pattern fully removed
+15. Newline-based sentence splitting for better banned phrase removal
 """
 
 import json
@@ -48,61 +53,117 @@ def _is_premium_brand(industry: str) -> bool:
 EMAIL_WRITING_RULES = """
 ══════════════════════════════════════════
 PROFESSIONAL COLD EMAIL — 10 STRICT RULES
+YOU MUST FOLLOW EVERY SINGLE RULE BELOW.
+BREAKING ANY RULE = EMAIL GETS DELETED.
 ══════════════════════════════════════════
 
 RULE 1 ⛔ NEVER USE THE PROSPECT'S COMPANY NAME IN CASE STUDY
-❌ "We helped Hanif Jewellers automate inventory" → FRAUD
-✅ "We helped a similar jewelry retailer"
+❌ WRONG: "We helped Hanif Jewellers automate inventory" → This implies FRAUD
+❌ WRONG: "We assisted Aadil Hospital to reduce errors"
+✅ RIGHT: "We helped a similar jewelry retailer"
+✅ RIGHT: "A similar hospital addressed this recently"
 
 RULE 2 ⛔ ZERO REPETITION — ONE FACT, ONE TIME ONLY
-❌ Line 1: "stores in Lahore, Islamabad, Dubai"
-   Line 2: "locations across Lahore, Islamabad, Dubai"
-✅ Each sentence = NEW information only
+❌ WRONG:
+  Line 1: "stores in Lahore, Islamabad, Dubai"
+  Line 2: "flagship locations across Lahore, Islamabad, Dubai"
+  → SAME FACT TWICE. DELETE Line 2.
+✅ RIGHT: Each sentence must add brand NEW information
 
-RULE 3 ⛔ BANNED PHRASES — NEVER USE
+RULE 3 ⛔ THESE PHRASES ARE 100% BANNED — NEVER WRITE THEM
 ❌ "unique operational challenges"
 ❌ "operational challenges"
-❌ "streamline operations"
-❌ "efficiency gains"
-❌ "As a leading Retail" (wrong grammar)
-❌ "As a leading Healthcare" (wrong grammar)
-❌ "leveraging AI" / "cutting-edge" / "innovative solutions"
+❌ "streamline operations" / "streamline your operations"
+❌ "efficiency gains" / "improve efficiency"
+❌ "cutting-edge" / "state-of-the-art"
+❌ "innovative solutions" / "industry leader"
+❌ "leveraging AI"
+❌ "As a leading Retail" (wrong grammar — missing noun)
+❌ "As a leading Healthcare" (wrong grammar — missing noun)
+❌ "As a leading Manufacturing" (wrong grammar — missing noun)
 ❌ "I'm reaching out to [Company Name]"
+❌ "I noticed that As a leading"
+❌ "and noticed that"
 ❌ "no commitment required"
+❌ "free audit" / "process audit" / "complimentary audit"
+❌ "you face unique" / "you face operational"
+❌ "leading provider" / "leading healthcare provider" in case study
+❌ "we assisted a leading"
+❌ "pain points" / "value proposition" / "synergy"
+❌ "digital transformation" / "game changer"
 
-RULE 4 ⛔ NO INVENTED NUMBERS
-❌ "25% reduction in 8 weeks" — unless from verified research
-✅ "cut stockouts significantly" or "reduced errors noticeably"
+RULE 4 ⛔ NO INVENTED NUMBERS — EVER
+❌ WRONG: "10% errors in medical records" — how do you know this?
+❌ WRONG: "25% reduction in 3 months" — where is your proof?
+❌ WRONG: "7% reduction in errors" — invented
+✅ RIGHT: "errors dropped noticeably" or "accuracy improved significantly"
+✅ RIGHT: Only use numbers that appear WORD FOR WORD in the research data
 
-RULE 5 ⛔ PREMIUM BRANDS = PREMIUM LANGUAGE
-For jewelry/luxury/hospitals/banks:
-❌ "free audit" / "quick call" / "no commitment"
-✅ "exclusive consultation" / "private walkthrough" / "confidential session"
+RULE 5 ⛔ PREMIUM BRANDS = PREMIUM LANGUAGE ONLY
+For: hospitals, healthcare, jewelry, luxury, banks, law firms
+❌ NEVER: "free audit", "quick call", "no commitment", "quick audit session"
+✅ ALWAYS: "exclusive consultation", "private walkthrough", "confidential session"
 
-RULE 6 ⛔ CORRECT GRAMMAR — FULL BUSINESS TYPE
-❌ "As a leading Retail in Lahore"
+For standard: retail, textile, logistics, food
+✅ OK: "15-minute call", "quick demo", "short walkthrough"
+
+RULE 6 ⛔ CORRECT GRAMMAR — ALWAYS USE FULL BUSINESS DESCRIPTION
+❌ "As a leading Retail in Lahore" → missing word
 ✅ "As a leading retail chain in Lahore"
-❌ "As a leading Healthcare in Pakistan"
+❌ "As a leading Healthcare in Pakistan" → missing word
 ✅ "As a leading healthcare provider in Pakistan"
-Formula: "As a leading [full business description] in [location]"
+❌ "As a leading Healthcare Services in Lahore" → still sounds corporate
+✅ "As one of Lahore's established hospitals"
+FORMULA: Always complete the phrase with a proper noun
 
-RULE 7 ⛔ CORRECT AUDIENCE WORDS
-Hospitals → "patients" (NEVER "businesses" or "clients")
-Schools → "students"
-Retail → "customers"
-B2B → "clients"
+RULE 7 ⛔ CORRECT AUDIENCE TERMINOLOGY
+Hospitals/Clinics → "patients" (NEVER "businesses", "customers", "clients")
+Schools/Universities → "students" (NEVER "clients")
+Retail stores → "customers" or "shoppers"
+B2B companies → "clients" or "businesses"
 
-RULE 8 ⛔ MAXIMUM 6 LINES TOTAL
-Long email = AI-generated. Short = Human-written.
+RULE 8 ⛔ KEEP IT SHORT — MAXIMUM 6 LINES TOTAL
+Long email = obviously AI-generated. Short = Human-written.
+If your email is more than 100 words, you have failed.
 
-RULE 9 ⛔ HUMAN OPENING — NOT CORPORATE
-❌ "I've been deeply impressed by your extensive product portfolio"
-✅ "Came across your website — solid operation."
-✅ "Your name keeps coming up in Lahore's jewelry circles."
+RULE 9 ⛔ HUMAN OPENING — NOT CORPORATE ROBOT LANGUAGE
+❌ WRONG: "I've been deeply impressed by your world-class facilities"
+❌ WRONG: "I've been impressed by your cutting-edge treatment programs"
+✅ RIGHT: "Your hospital's name keeps coming up when I talk to people in Lahore."
+✅ RIGHT: "Noticed your setup — solid operation for the area."
+✅ RIGHT: "Came across your work online — impressive scale."
 
-RULE 10 ⛔ ONE CTA ONLY
-❌ "Reply, visit our site, or book a call"
-✅ "Worth a quick chat this week?"
+RULE 10 ⛔ ONE CTA ONLY — NEVER TWO OR THREE
+❌ "Reply to this email, visit our website, or book a call"
+✅ "Worth a private 15-minute session this week?" (for premium brands)
+✅ "Worth a quick call this week?" (for standard brands)
+
+══════════════════════════════════════════
+PERFECT EMAIL EXAMPLE FOR HOSPITAL:
+══════════════════════════════════════════
+Subject: Patient records — quick question
+
+Dear Mr. Nasir,
+
+Your hospital's reputation in Lahore is well known.
+
+At this scale, managing patient records manually puts real pressure on your admin team — and even small errors can affect care quality.
+
+A similar hospital automated this last year. Admin workload dropped, staff had more time for patients.
+
+Would you be open to a private 15-minute session to explore this?
+
+Best Regards,
+Solhud Team
+
+Notice:
+✅ No "cutting-edge"
+✅ No "unique operational challenges"
+✅ No repeat of hospital info
+✅ No fake numbers
+✅ "A similar hospital" NOT "We helped Aadil Hospital"
+✅ One CTA only
+✅ Under 80 words
 """
 
 
@@ -111,30 +172,32 @@ def identify_faults_and_solutions(client: Groq, company_name: str, research_data
     industry_lower = industry.lower() if industry else ""
 
     if any(w in industry_lower for w in ["hospital", "healthcare", "medical", "clinic"]):
-        guidance = "Focus on: appointment scheduling, patient record management, billing errors, staff admin burden"
+        guidance = "Focus on: appointment scheduling delays, patient record admin burden, manual billing errors, staff time on paperwork"
     elif any(w in industry_lower for w in ["school", "education", "university"]):
-        guidance = "Focus on: enrollment processes, attendance tracking, parent communication, grading"
+        guidance = "Focus on: manual enrollment, paper attendance, parent communication gaps, manual grading"
     elif any(w in industry_lower for w in ["textile", "manufacturing", "factory"]):
-        guidance = "Focus on: inventory tracking, production records, supplier coordination, quality inspection"
+        guidance = "Focus on: manual inventory tracking, paper production records, supplier coordination, quality checks"
     elif any(w in industry_lower for w in ["jewelry", "jewellery", "luxury"]):
-        guidance = "Focus on: multi-store inventory sync, stock discrepancies, customer purchase history, reorder delays"
+        guidance = "Focus on: multi-store inventory sync, stock discrepancies, customer purchase history, manual reorder"
     elif any(w in industry_lower for w in ["retail", "store"]):
-        guidance = "Focus on: inventory stockouts, multi-location stock sync, manual reporting, reorder triggers"
+        guidance = "Focus on: inventory stockouts, multi-location stock sync, manual reporting, reorder delays"
     else:
-        guidance = "Focus on: manual data entry, document management, automated reporting, customer follow-up"
+        guidance = "Focus on: manual data entry errors, document management, automated reporting gaps, customer follow-up"
 
     prompt = f"""You are a business automation specialist. Analyze research about "{company_name}" ({industry}).
 
 {guidance}
 
-IMPORTANT: Only identify problems that are REASONABLE to assume for this industry.
-NEVER invent specific delays ("30-minute delay") or metrics unless in research.
+STRICT RULES:
+- Only identify problems REASONABLE for this industry type
+- NEVER invent specific numbers like "30-minute delay" or "10% error rate"
+- NEVER use fake metrics unless they appear word-for-word in the research
 
 RESEARCH:
 {safe_research}
 
-Respond ONLY with valid JSON:
-{{"faults": [{{"industry": "Healthcare", "fault": "Manual appointment reminders causing no-shows", "solution": "Automated SMS/WhatsApp reminders", "service_pitch": "We can automate reminders so staff focus on care."}}]}}"""
+Respond ONLY with valid JSON — no preamble, no explanation:
+{{"faults": [{{"industry": "Healthcare", "fault": "Manual patient appointment reminders causing no-shows", "solution": "Automated SMS/WhatsApp reminders cut no-shows significantly", "service_pitch": "We can automate reminders so staff focus on care, not calls."}}]}}"""
 
     response_text = _call_groq(client, prompt, json_mode=True)
     if not response_text:
@@ -161,8 +224,8 @@ def _normalize_faults(raw_list: List[Dict], default_industry: str) -> List[Dict]
 
 
 def generate_email(client: Groq, company_name: str, contact_name: str, faults_and_solutions: List[Dict],
-                   industry: str = "", sender_name: str = "", sender_company: str = "Solhod",
-                   sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhod",
+                   industry: str = "", sender_name: str = "", sender_company: str = "Solhud",
+                   sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud",
                    research_data: str = "") -> Dict:
 
     contact_name = contact_name.strip().title()
@@ -171,20 +234,22 @@ def generate_email(client: Groq, company_name: str, contact_name: str, faults_an
     is_premium = _is_premium_brand(industry_label)
     safe_research = research_data[:5000]
 
-    # Extract verified company facts
-    extraction_prompt = f"""Extract ONLY verified facts from this research about {company_name}.
-DO NOT invent or assume anything not in the research.
+    # Step 1: Extract verified company facts only
+    extraction_prompt = f"""Extract ONLY verified facts from research about {company_name}.
+DO NOT invent anything. If a field is not in research, return empty string "".
 
 RESEARCH:
 {safe_research}
 
-Respond ONLY with valid JSON:
-{{"business_type": "full description e.g. luxury jewelry retailer",
-  "location": "primary city",
-  "key_fact": "one verified impressive fact or empty string",
-  "scale": "e.g. 9 stores / 670 beds / 14000 employees or empty string",
-  "customers_type": "patients/students/customers/clients",
-  "notable_achievement": "certification or award or empty string"}}"""
+Respond ONLY with valid JSON — no preamble:
+{{
+  "business_type": "full description e.g. luxury jewelry retailer OR teaching hospital OR textile manufacturer",
+  "location": "primary city if mentioned, else Pakistan",
+  "key_fact": "one specific verified fact about them OR empty string",
+  "scale": "e.g. 9 stores / 670 beds / 14000 employees OR empty string",
+  "customers_type": "patients OR students OR customers OR clients — pick correct one",
+  "notable_achievement": "verified certification or award OR empty string"
+}}"""
 
     raw_details = _call_groq(client, extraction_prompt, json_mode=True)
     details = _parse_json_response(raw_details, fallback={}) if raw_details else {}
@@ -196,76 +261,98 @@ Respond ONLY with valid JSON:
     customers_type = details.get("customers_type", "clients") or "clients"
     notable_achievement = details.get("notable_achievement", "") or ""
 
-    # Clean error strings from extracted fields
-    for err_word in ["unknown", "unable", "n/a", "not available", "null", "none", "not mentioned"]:
-        if err_word in key_fact.lower(): key_fact = ""
-        if err_word in scale.lower(): scale = ""
-        if err_word in notable_achievement.lower(): notable_achievement = ""
+    # Clean any error words from extracted fields
+    error_words = ["unknown", "unable", "n/a", "not available", "null", "none",
+                   "not mentioned", "not found", "no information", "cannot", "not in research"]
+    for err in error_words:
+        if err in key_fact.lower(): key_fact = ""
+        if err in scale.lower(): scale = ""
+        if err in notable_achievement.lower(): notable_achievement = ""
+        if err in business_type.lower(): business_type = industry_label
+        if err in location.lower(): location = "Pakistan"
 
-    cta = ("Would you be open to a private 15-minute consultation?" if is_premium
-           else "Worth a quick 15-minute call this week?")
+    # Step 2: Set CTA based on brand type
+    if is_premium:
+        cta = "Would you be open to a private 15-minute consultation this week?"
+    else:
+        cta = "Worth a quick 15-minute call this week?"
 
+    # Step 3: Build verified facts string
     verified_facts = []
-    if key_fact and len(key_fact) > 5: verified_facts.append(key_fact)
-    if scale and len(scale) > 2: verified_facts.append(f"Scale: {scale}")
-    if notable_achievement and len(notable_achievement) > 5: verified_facts.append(notable_achievement)
-    facts_str = "\n".join(verified_facts) if verified_facts else "Use general industry knowledge only."
+    if key_fact and len(key_fact) > 5:
+        verified_facts.append(key_fact)
+    if scale and len(scale) > 2:
+        verified_facts.append(f"Scale: {scale}")
+    if notable_achievement and len(notable_achievement) > 5:
+        verified_facts.append(notable_achievement)
+    facts_str = "\n".join(verified_facts) if verified_facts else "No specific facts verified. Use general industry knowledge only."
 
-    email_prompt = f"""Write a personal B2B cold email. Sound exactly like a human professional.
+    # Step 4: Generate email with strict rules enforced
+    email_prompt = f"""Write a personal B2B cold email. You are a human professional, NOT a marketing robot.
 
 {EMAIL_WRITING_RULES}
 
-DETAILS:
-- Company: {company_name}
-- Contact: Mr. {contact_name}
-- Business: {business_type} in {location}
-- Customers: {customers_type}
-- Main Problem: {fault_1}
-- Premium Brand: {is_premium}
-- CTA: {cta}
+══════════════════════════════════════════
+YOUR TASK:
+══════════════════════════════════════════
+Company: {company_name}
+Contact: Mr. {contact_name}
+Business: {business_type} in {location}
+Their customers are called: {customers_type}
+Main problem to address: {fault_1}
+Is this a premium brand: {is_premium}
+CTA to use: {cta}
 
-VERIFIED FACTS (use only these, don't invent more):
+VERIFIED FACTS ONLY — use these, do not invent others:
 {facts_str}
 
-WRITE NOW:
-- "Dear Mr. {contact_name},"
-- Line 1: Casual observation about {company_name} (use a verified fact if available)
-- Line 2: Their specific situation re: {fault_1} (NEW info, don't repeat line 1)
-- Line 3: Business consequence — brief, honest, NO fake numbers
-- Line 4: "A similar {business_type} fixed this..." (NEVER say {company_name} here)
-- Line 5: {cta}
-- Under 100 words total
+WRITE THE EMAIL NOW following ALL 10 rules above:
+Line 1: "Dear Mr. {contact_name},"
+Line 2: Human casual opening about {company_name} — use a verified fact if available
+Line 3: Their specific situation related to {fault_1} — NEW info, not repeating line 2
+Line 4: The business impact of this problem — honest, no made-up numbers
+Line 5: "A similar {business_type}..." — case study line, NEVER use {company_name} here
+Line 6: {cta}
 
-JSON only: {{"subject": "short subject max 8 words", "body": "Dear Mr. {contact_name},\\n\\n[body]"}}"""
+Total email must be UNDER 100 words.
+
+Respond with ONLY valid JSON:
+{{"subject": "subject under 8 words", "body": "Dear Mr. {contact_name},\\n\\n[email body here]"}}"""
 
     response_text = _call_groq(client, email_prompt, json_mode=True)
     result = _parse_json_response(response_text, fallback={})
 
+    # Fallback if AI fails
     if not result or "subject" not in result or "body" not in result:
         result = {
             "subject": f"Quick question — {company_name}",
             "body": (
                 f"Dear Mr. {contact_name},\n\n"
-                f"Came across {company_name} — impressive {business_type} in {location}.\n\n"
+                f"Came across {company_name} — solid {business_type} in {location}.\n\n"
                 f"One thing that usually affects businesses at this scale: {fault_1.lower()}.\n\n"
                 f"A similar {business_type} addressed this recently. Results were noticeable.\n\n"
                 f"{cta}"
             )
         }
 
+    # Step 5: Post-process to catch any remaining issues
     body = _clean_email_body(result["body"], company_name, business_type)
 
-    # Remove any AI-generated signature
-    for sig in ["\n\nBest", "\n\nRegards", "\n\nSincerely", "\nBest", "\nRegards"]:
+    # Step 6: Remove any AI-generated signature block
+    for sig in ["\n\nBest", "\n\nRegards", "\n\nSincerely", "\nBest,", "\nRegards,", "\nSincerely,"]:
         if sig in body:
             body = body[:body.find(sig)]
             break
 
     body = body.rstrip()
-    # LinkedIn logo image with Solhod text (not link)
-    linkedin_signature = """Best Regards,
-Solhud Team,
-<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" style="vertical-align: middle;"> Solhod"""
+
+    # Step 7: Add professional signature with LinkedIn logo (NO link - just logo + Solhod text)
+    linkedin_signature = (
+        "Best Regards,\n"
+        "Solhud Team,\n"
+        '<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" '
+        'width="16" height="16" style="vertical-align: middle;"> Solhod'
+    )
     body += "\n\n" + linkedin_signature
 
     result["body"] = body
@@ -274,100 +361,216 @@ Solhud Team,
 
 
 def _clean_subject(subject: str, company_name: str = "") -> str:
-    bad_words = ["revolutionize", "transform", "leverage", "unlock potential", "boost your", "maximize", "skyrocket"]
+    """Remove AI-sounding corporate words from subject line."""
+    bad_words = [
+        "revolutionize", "transform", "leverage", "unlock potential",
+        "boost your", "maximize", "skyrocket", "cutting-edge",
+        "innovative", "streamline", "efficiency"
+    ]
     for bad in bad_words:
         if bad.lower() in subject.lower():
             return f"Quick question — {company_name}" if company_name else "Quick question"
     return subject[:60]
 
 
+def _remove_banned_sentences(body: str, banned_phrases: list) -> str:
+    """
+    Remove sentences containing banned phrases.
+    Splits on both period+space AND newlines for thorough cleaning.
+    """
+    for phrase in banned_phrases:
+        if phrase.lower() in body.lower():
+            # Split on newlines first
+            lines = body.split("\n")
+            lines = [ln for ln in lines if phrase.lower() not in ln.lower()]
+            body = "\n".join(lines)
+
+            # Also split on period+space
+            parts = body.split(". ")
+            parts = [p for p in parts if phrase.lower() not in p.lower()]
+            body = ". ".join(parts)
+    return body
+
+
 def _clean_email_body(body: str, company_name: str = "", business_type: str = "") -> str:
+    """
+    Comprehensive post-processing to remove all AI artifacts:
+    - Fraud case studies using target company name
+    - Error/system messages
+    - Slash industry names
+    - Bad grammar patterns
+    - All banned phrases
+    - Duplicate sentences
+    - Corporate robot language
+    """
     industry_hint = business_type.split()[0].lower() if business_type else "business"
 
-    # Fix 1: Fraud fix — "We helped [Target Company]"
+    # ── FIX 1: Fraud fix — "We helped/assisted [Target Company]" ──
     if company_name:
         fraud_patterns = [
             rf"We(?:'ve| have) helped {re.escape(company_name)}\b",
             rf"We(?:'ve| have) worked with {re.escape(company_name)}\b",
             rf"We(?:'ve| have) assisted {re.escape(company_name)}\b",
+            rf"We assisted {re.escape(company_name)}\b",
+            rf"helped {re.escape(company_name)} to\b",
         ]
         for pat in fraud_patterns:
             body = re.sub(pat, f"We helped a similar {industry_hint}", body, flags=re.IGNORECASE)
 
-    # Generic "We helped [Any Company]" pattern
+    # Generic "We helped/assisted [Any Capitalized Company Name]" pattern
     body = re.sub(
-        r"We(?:'ve| have) helped ([A-Z][a-zA-Z\s&'-]{2,30})\s+(automate|improve|streamline|reduce|increase|fix|solve)",
+        r"We(?:'ve| have)?\s+(?:helped|assisted|worked with)\s+([A-Z][a-zA-Z\s&'-]{2,35})\s+"
+        r"(?:to\s+)?(?:automate|improve|streamline|reduce|increase|fix|solve|address|implement)",
+        f"We helped a similar {industry_hint}",
+        body, flags=re.IGNORECASE
+    )
+    # "assisted a leading [industry]" pattern
+    body = re.sub(
+        r"(?:We|I)\s+assisted\s+a\s+leading\s+[a-zA-Z\s]+(?:provider|facility|chain|company|firm|hospital|retailer)",
         f"We helped a similar {industry_hint}",
         body, flags=re.IGNORECASE
     )
 
-    # Fix 2: Error/system messages
+    # ── FIX 2: Error/system messages — comprehensive list ──
     error_strings = [
-        "Unknown, unable to retrieve information", "unable to retrieve",
-        "Not available", "not available", "No notable facts", "no notable facts",
-        "N/A", "null", "None found", "Error:", "error:", "DO NOT MAKE UP",
-        "I cannot", "I'm unable", "[Company Name]", "[Industry]", "[Location]",
-        "RESEARCH DATA:", "SOURCE 1:", "SOURCE 2:", "SOURCE 3:"
+        "Unknown, unable to retrieve information",
+        "unable to retrieve information",
+        "No information available about this company",
+        "no information available",
+        "information not available",
+        "data not available",
+        "unable to retrieve",
+        "Not available",
+        "No notable facts",
+        "no notable facts",
+        "No specific facts",
+        "no specific facts",
+        "N/A —", "— N/A",
+        "null", "None found", "None available",
+        "Error:", "error:",
+        "DO NOT MAKE UP",
+        "I cannot",
+        "I'm unable", "I am unable",
+        "[Company Name]", "[Industry]", "[Location]", "[Your Name]",
+        "RESEARCH DATA:", "SOURCE 1:", "SOURCE 2:", "SOURCE 3:",
+        "not mentioned in research",
+        "not found in research",
+        "could not be verified",
+        "cannot be verified",
+        "information unavailable",
+        "no data found",
     ]
     for err in error_strings:
-        if err in body:
-            sentences = body.split(". ")
-            body = ". ".join(s for s in sentences if err not in s)
+        if err.lower() in body.lower():
+            lines = body.split("\n")
+            lines = [ln for ln in lines if err.lower() not in ln.lower()]
+            body = "\n".join(lines)
+            parts = body.split(". ")
+            body = ". ".join(p for p in parts if err.lower() not in p.lower())
 
-    # Fix 3: Slash industry names
+    # ── FIX 3: Slash industry names — unprofessional ──
     slash_fixes = [
-        ("Healthcare/Hospital", "healthcare provider"), ("Hospital/Healthcare", "healthcare provider"),
-        ("Retail/Manufacturing", "retail business"), ("Education/School", "educational institution"),
-        ("School/Education", "educational institution"), ("Automotive/Manufacturing", "automotive manufacturer"),
-        ("Textile/Manufacturing", "textile manufacturer"), ("IT/Software", "technology company"),
+        ("Healthcare/Hospital", "healthcare provider"),
+        ("Hospital/Healthcare", "healthcare provider"),
+        ("Healthcare / Hospital", "healthcare provider"),
+        ("Hospital / Healthcare", "healthcare provider"),
+        ("Retail/Manufacturing", "retail business"),
+        ("Education/School", "educational institution"),
+        ("School/Education", "educational institution"),
+        ("Automotive/Manufacturing", "automotive manufacturer"),
+        ("Automotive / Manufacturing", "automotive manufacturer"),
+        ("Textile/Manufacturing", "textile manufacturer"),
+        ("Textile / Manufacturing", "textile manufacturer"),
+        ("IT/Software", "technology company"),
+        ("IT / Software", "technology company"),
+        ("Healthcare Services", "healthcare provider"),
     ]
     for wrong, right in slash_fixes:
         body = body.replace(wrong, right)
 
-    # Fix 4: Grammar — "As a leading X"
+    # ── FIX 4: Grammar — "As a leading X" missing noun ──
     grammar_patterns = [
-        (r"As a leading Retail\b(?! chain| brand| store)", "As a leading retail chain"),
-        (r"As a leading Healthcare\b(?! provider| facility)", "As a leading healthcare provider"),
-        (r"As a leading Hospital\b", "As a leading hospital"),
-        (r"As a leading Medical\b", "As a leading medical center"),
+        (r"As a leading Retail\b(?! chain| brand| store| business)", "As a leading retail chain"),
+        (r"As a leading Healthcare\b(?! provider| facility| system)", "As a leading healthcare provider"),
+        (r"As a leading Healthcare Services\b", "As a leading healthcare provider"),
+        (r"As a leading Hospital\b(?! network| group| system)", "As a leading hospital"),
+        (r"As a leading Medical\b(?! center| facility| group)", "As a leading medical center"),
         (r"As a leading Automotive Manufacturing\b", "As a leading automotive manufacturer"),
-        (r"As a leading Manufacturing\b(?! company)", "As a leading manufacturer"),
-        (r"As a leading Textile\b(?! manufacturer)", "As a leading textile manufacturer"),
-        (r"As a leading Education\b(?! institution)", "As a leading educational institution"),
-        (r"As a leading Jewelry\b(?! retailer)", "As a leading jewelry retailer"),
-        (r"As a leading Jewellery\b(?! retailer)", "As a leading jewellery retailer"),
-        (r"As a leading Logistics\b(?! company)", "As a leading logistics company"),
+        (r"As a leading Manufacturing\b(?! company| firm| group)", "As a leading manufacturer"),
+        (r"As a leading Textile\b(?! manufacturer| company| mill)", "As a leading textile manufacturer"),
+        (r"As a leading Education\b(?! institution| provider| group)", "As a leading educational institution"),
+        (r"As a leading Jewelry\b(?! retailer| brand| house)", "As a leading jewelry retailer"),
+        (r"As a leading Jewellery\b(?! retailer| brand| house)", "As a leading jewellery retailer"),
+        (r"As a leading Logistics\b(?! company| firm| provider)", "As a leading logistics company"),
+        (r"As a leading IT\b(?! company| firm| provider)", "As a leading technology company"),
+        (r"As a leading Services\b", "As a leading service provider"),
     ]
     for pattern, replacement in grammar_patterns:
         body = re.sub(pattern, replacement, body, flags=re.IGNORECASE)
 
-    # Fix 5: Banned phrases
+    # ── FIX 5: All banned phrases — remove entire sentence/line ──
     banned = [
-        "unique operational challenges", "operational challenges",
-        "streamline your operations", "streamline operations",
-        "creating inefficiencies", "creates inefficiencies",
-        "creates errors and delays", "leveraging AI",
-        "cutting-edge", "innovative solutions", "industry leader",
-        "leading provider", "I'm reaching out to", "I am reaching out to",
-        "free audit", "process audit", "complimentary audit",
-        "efficiency check", "no commitment required",
-        "operational inefficiencies", "manual bottlenecks",
-        "workflow bottlenecks", "improve efficiency", "efficiency gains",
-        "optimize your", "pain points", "value proposition",
-        "digital transformation", "game changer",
-        "I noticed that As a leading", "noticed that As a",
-        "and noticed that", "you face unique",
+        # Generic corporate phrases
+        "unique operational challenges",
+        "operational challenges",
+        "streamline your operations",
+        "streamline operations",
+        "creating inefficiencies",
+        "creates inefficiencies",
+        "creates errors and delays",
+        "leveraging AI",
+        "cutting-edge",
+        "state-of-the-art",
+        "innovative solutions",
+        "industry leader",
+        "leading provider",
+        "assisted a leading",
+        "I'm reaching out to",
+        "I am reaching out to",
+        # Audit/offer phrases
+        "free audit",
+        "process audit",
+        "complimentary audit",
+        "efficiency check",
+        "quick audit session",
+        "audit session",
+        "no commitment required",
+        # More generic AI phrases
+        "operational inefficiencies",
+        "manual bottlenecks",
+        "workflow bottlenecks",
+        "improve efficiency",
+        "efficiency gains",
+        "optimize your",
+        "pain points",
+        "value proposition",
+        "digital transformation",
+        "game changer",
+        "paradigm shift",
+        "best practices",
+        "synergy",
+        # Pattern phrases
+        "I noticed that As a leading",
+        "noticed that As a",
+        "and noticed that",
+        "you face unique",
+        "you face operational",
+        "face unique challenges",
+        # Research leak phrases
+        "Known for its",
+        "known for its clinical",
+        "research collaborations with international",
     ]
-    for phrase in banned:
-        if phrase.lower() in body.lower():
-            parts = body.split(". ")
-            body = ". ".join(p for p in parts if phrase.lower() not in p.lower())
+    body = _remove_banned_sentences(body, banned)
 
-    # Fix 6: Replace "free audit" everywhere
+    # ── FIX 6: Replace audit words with premium equivalents ──
     body = re.sub(r"\bfree audit\b", "exclusive consultation", body, flags=re.IGNORECASE)
+    body = re.sub(r"\bFree Audit\b", "Exclusive Consultation", body, flags=re.IGNORECASE)
     body = re.sub(r"\bcomplimentary audit\b", "exclusive consultation", body, flags=re.IGNORECASE)
+    body = re.sub(r"\bquick audit session\b", "15-minute consultation", body, flags=re.IGNORECASE)
+    body = re.sub(r"\baudit session\b", "consultation", body, flags=re.IGNORECASE)
 
-    # Fix 7: Remove duplicate sentences
+    # ── FIX 7: Remove duplicate sentences ──
     paragraphs = body.split("\n\n")
     clean_paragraphs = []
     seen = set()
@@ -383,18 +586,35 @@ def _clean_email_body(body: str, company_name: str = "", business_type: str = ""
             clean_paragraphs.append(". ".join(unique))
     body = "\n\n".join(clean_paragraphs)
 
-    # Fix 8: "I'm reaching out to [Company]"
+    # ── FIX 8: Fix "I'm reaching out to [Company]" opener ──
     body = re.sub(
         r"I(?:'m| am) reaching out to [A-Z][a-zA-Z\s&'-]+[,.]",
-        "I came across your company and",
+        "I came across your company recently.",
         body
     )
 
-    # Fix 9: Clean whitespace
+    # ── FIX 9: Remove "I've been impressed by" corporate opener ──
+    body = re.sub(
+        r"I(?:'ve| have) been (?:deeply |greatly |very )?impressed by [^.]+\.",
+        "",
+        body
+    )
+    body = re.sub(
+        r"I(?:'ve| have) been (?:following|admiring|observing) [^.]+\.",
+        "",
+        body
+    )
+
+    # ── FIX 10: Remove "and noticed that" connector ──
+    body = re.sub(r"\s+and noticed that\s+", " ", body)
+    body = re.sub(r"\s+and I noticed that\s+", " ", body)
+
+    # ── FIX 11: Clean whitespace ──
     body = re.sub(r' {2,}', ' ', body)
     body = re.sub(r'\n{3,}', '\n\n', body)
+    body = body.strip()
 
-    return body.strip()
+    return body
 
 
 def generate_strategy_report(client: Groq, company_name: str, research_data: str) -> str:
@@ -460,8 +680,14 @@ def generate_followup_email(client: Groq, company_name: str, contact_name: str,
                             sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud",
                             followup_count: int = 1) -> Dict:
     prompt = f"""Write a very short friendly follow-up email to {contact_name} at {company_name}. Follow-up #{followup_count}.
-Rules: Under 50 words. One soft CTA. No banned phrases. No "free audit".
-JSON only: {{"subject": "Re: {company_name}", "body": "Dear Mr. {contact_name},\\n\\n..."}}"""
+
+Rules:
+- Under 50 words total body
+- One soft CTA only
+- No "free audit", no "unique challenges", no corporate phrases
+- Sound like a real person
+
+JSON only: {{"subject": "Re: {company_name}", "body": "Dear Mr. {contact_name},\\n\\n[body]"}}"""
 
     response_text = _call_groq(client, prompt, json_mode=True)
     result = _parse_json_response(response_text, fallback={})
@@ -469,20 +695,27 @@ JSON only: {{"subject": "Re: {company_name}", "body": "Dear Mr. {contact_name},\
     if not result or "body" not in result:
         result = {
             "subject": f"Re: {company_name} — following up",
-            "body": f"Dear Mr. {contact_name},\n\nJust circling back on my previous note.\n\nStill worth a 15-minute call if timing works?\n\n"
+            "body": (
+                f"Dear Mr. {contact_name},\n\n"
+                f"Just circling back on my previous note.\n\n"
+                f"Still worth a 15-minute call if the timing works?\n\n"
+            )
         }
 
     body = _clean_email_body(result["body"], company_name)
-    for sig in ["\n\nBest", "\n\nRegards", "\nBest", "\nRegards"]:
+    for sig in ["\n\nBest", "\n\nRegards", "\nBest,", "\nRegards,"]:
         if sig in body:
             body = body[:body.find(sig)]
             break
     body = body.rstrip()
-    # LinkedIn logo image with Solhod text (not link)
-    linkedin_signature = """Best Regards,
-Solhud Team,
-<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" style="vertical-align: middle;"> Solhod"""
-    body += "\n\n" + linkedin_signature
+    # LinkedIn logo image with Solhod text (NO link - just logo + text)
+    linkedin_signature = (
+        "\n\nBest Regards,\n"
+        "Solhud Team,\n"
+        '<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" '
+        'width="16" height="16" style="vertical-align: middle;"> Solhod'
+    )
+    body += linkedin_signature
     result["body"] = body
     return result
 
@@ -491,7 +724,8 @@ def generate_asset_email(client: Groq, company_name: str, contact_name: str,
                          sender_name: str = "", sender_company: str = "Solhud",
                          sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud") -> Dict:
     prompt = f"""Write a brief friendly email to {contact_name} at {company_name} delivering their strategy report.
-Under 60 words. Professional but warm. One CTA.
+Under 60 words. Professional but warm. One CTA only.
+No corporate phrases. Sound like a real person.
 JSON only: {{"subject": "As promised: Strategy Report for {company_name}", "body": "Dear Mr. {contact_name},\\n\\n..."}}"""
 
     response_text = _call_groq(client, prompt, json_mode=True)
@@ -500,27 +734,35 @@ JSON only: {{"subject": "As promised: Strategy Report for {company_name}", "body
     if not result or "body" not in result:
         result = {
             "subject": f"As promised: Strategy Report for {company_name}",
-            "body": f"Dear Mr. {contact_name},\n\nGreat to hear from you. Attached is the strategy report for {company_name}.\n\nDo you have 10–15 minutes this week to walk through it?\n\n"
+            "body": (
+                f"Dear Mr. {contact_name},\n\n"
+                f"Great to hear from you. Attached is the strategy report for {company_name}.\n\n"
+                f"It outlines how automation can address the key gaps we identified.\n\n"
+                f"Do you have 10–15 minutes this week to walk through it together?\n\n"
+            )
         }
 
     body = _clean_email_body(result["body"], company_name)
-    for sig in ["\n\nBest", "\n\nRegards", "\nBest", "\nRegards"]:
+    for sig in ["\n\nBest", "\n\nRegards", "\nBest,", "\nRegards,"]:
         if sig in body:
             body = body[:body.find(sig)]
             break
     body = body.rstrip()
-    # LinkedIn logo image with Solhod text (not link)
-    linkedin_signature = """Best Regards,
-Solhud Team,
-<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" width="16" height="16" style="vertical-align: middle;"> Solhod"""
-    body += "\n\n" + linkedin_signature
+    # LinkedIn logo image with Solhod text (NO link - just logo + text)
+    linkedin_signature = (
+        "\n\nBest Regards,\n"
+        "Solhud Team,\n"
+        '<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" '
+        'width="16" height="16" style="vertical-align: middle;"> Solhod'
+    )
+    body += linkedin_signature
     result["body"] = body
     return result
 
 
 def is_interested(client: Groq, email_body: str) -> bool:
     prompt = f"""Is this person interested in a call, demo, or more info?
-Also detect positive Urdu: "Bilkul", "Zaroor", "Haan", "Ji haan".
+Also detect positive Urdu expressions: "Bilkul", "Zaroor", "Haan", "Ji haan", "Submit kar dein".
 REPLY: {email_body[:2000]}
 JSON only: {{"interested": true}} or {{"interested": false}}"""
     response_text = _call_groq(client, prompt, json_mode=True)
@@ -529,11 +771,15 @@ JSON only: {{"interested": true}} or {{"interested": false}}"""
 
 
 def _call_groq(client: Groq, prompt: str, retries: int = 2, json_mode: bool = False) -> Optional[str]:
+    """
+    Call Groq API with robust fallback.
+    Temperature set to 0.3 — low value forces strict rule-following.
+    """
     for model in [PRIMARY_MODEL, FALLBACK_MODEL]:
         kwargs = {
             "model": model,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.65,
+            "temperature": 0.3,  # LOW = strict rules, no creative hallucination
             "max_tokens": 2048,
         }
         if json_mode:
@@ -558,6 +804,7 @@ def _call_groq(client: Groq, prompt: str, retries: int = 2, json_mode: bool = Fa
 
 
 def _parse_json_response(response: str, fallback):
+    """Parse JSON response with robust cleaning — handles markdown fences and extra text."""
     if not response:
         return fallback
     cleaned = response.strip()
