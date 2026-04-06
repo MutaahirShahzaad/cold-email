@@ -338,11 +338,15 @@ def _clean_email_body(body: str) -> str:
         "Unknown, unable to retrieve information",
         "unable to retrieve",
         "not available",
+        "No notable facts",
+        "no notable facts",
         "N/A",
         "null",
         "None",
         "Error:",
         "error:",
+        "Not available",
+        "DO NOT MAKE UP",
     ]
     
     for pattern in error_patterns:

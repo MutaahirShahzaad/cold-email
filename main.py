@@ -133,6 +133,13 @@ def main(event_callback=None, batch_size=0, data_source_type="sheets", data_sour
         if not all_leads:
             log_event("No leads found in source.", "warning")
             return
+            
+        # Log lead status breakdown
+        status_counts = {}
+        for l in all_leads:
+            s = str(l.get("status", "")).strip().lower() or "empty"
+            status_counts[s] = status_counts.get(s, 0) + 1
+        log_event(f"📊 Lead status breakdown: {status_counts}")
 
         if is_stopped(): return
 
