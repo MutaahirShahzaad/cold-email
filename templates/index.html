@@ -462,7 +462,8 @@
     </div>
 
     <script>
-        const ws = new WebSocket(`ws://${window.location.host}/ws`);
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${wsProtocol}//${window.location.host}/ws`);
         const statusDot = document.getElementById('statusDot');
         const statusText = document.getElementById('statusText');
         const mcpDot = document.getElementById('mcpDot');

@@ -1,7 +1,7 @@
 # 🚀 Glitch.com Free Hosting Guide - Cold Email Agent
 
 ## Overview
-Glitch.com is 100% FREE hosting with NO CREDIT CARD required! Perfect for your Cold Email Agent.
+Glitch.com is 100% FREE hosting with NO CREDIT CARD required! This guide shows how to run Python FastAPI app on Glitch.
 
 ---
 
@@ -12,9 +12,19 @@ Glitch.com is 100% FREE hosting with NO CREDIT CARD required! Perfect for your C
 | Free Forever | ✅ Yes |
 | No Credit Card | ✅ Yes |
 | WebSocket Support | ✅ Yes |
-| Python Support | ✅ Yes |
+| Python Support | ✅ Yes (via Node wrapper) |
 | Auto HTTPS | ✅ Yes |
 | GitHub Import | ✅ Yes |
+
+---
+
+## ⚠️ Important: Glitch Python Setup
+
+Glitch is primarily for Node.js, but we use a **Node.js wrapper** to run Python apps:
+
+```
+Node.js (port 3000) → Proxies to → Python FastAPI (port 8000)
+```
 
 ---
 
@@ -22,39 +32,49 @@ Glitch.com is 100% FREE hosting with NO CREDIT CARD required! Perfect for your C
 
 1. Go to [glitch.com](https://glitch.com)
 2. Click **"Sign Up"** (top right)
-3. Sign up with:
-   - GitHub account (recommended), OR
-   - Email (no card needed!)
-4. Verify your email if required
+3. Sign up with **GitHub account** (recommended)
+4. **No credit card required!** ✅
 
 ---
 
-## Step 2: Create New Project
+## Step 2: Import from GitHub
 
-1. Click **"New Project"** button
-2. Select **"glitch-hello-website"** or **"Import from GitHub"**
+### Method A: Direct Import (Recommended)
 
----
-
-## Step 3: Import Your Repository
-
-### Method A: Import from GitHub (Recommended)
-
-1. In Glitch editor, click on project name
-2. Select **"Advanced Options"**
-3. Click **"Import from GitHub"**
-4. Enter your repo URL:
+1. Click **"New Project"**
+2. Select **"Import from GitHub"**
+3. Enter repo URL:
    ```
    https://github.com/mutahiershahzad-create/cold-email
    ```
-5. Click **"Import"**
+4. Click **"OK"**
 
-### Method B: Manual Upload
+### Method B: Manual Setup
 
-1. Create new project
-2. Delete default files
-3. Drag and drop all your project files
-4. Or paste code directly in editor
+1. Create new **"glitch-hello-node"** project
+2. Delete all default files
+3. Upload your files or paste code
+4. Make sure these files exist:
+   - `package.json` ✅
+   - `server.js` ✅
+   - `requirements.txt` ✅
+   - `app.py` ✅
+
+---
+
+## Step 3: Install Python Dependencies
+
+Glitch automatically runs `npm install` for Node.js packages.
+
+For Python packages, open **Terminal** in Glitch:
+
+1. Click **"Tools"** → **"Terminal"**
+2. Run:
+   ```bash
+   pip3 install -r requirements.txt
+   ```
+
+**Note:** You may need to do this each time project wakes from sleep.
 
 ---
 
@@ -70,17 +90,23 @@ Glitch.com is 100% FREE hosting with NO CREDIT CARD required! Perfect for your C
 
 ---
 
-## Step 5: Configure Project
+## Step 5: Start the App
 
-1. Make sure `glitch.json` and `start.sh` files exist
-2. Glitch will automatically run `start.sh`
-3. The app will install dependencies and start
+The app starts automatically when you:
+- Import the project
+- Make changes to files
+- Click **"Show"** → **"In a New Window"**
+
+Glitch runs `npm start` which executes `server.js`, which:
+1. Starts Python FastAPI server on port 8000
+2. Starts Node.js proxy on port 3000
+3. Proxies all requests to Python
 
 ---
 
 ## Step 6: Get Your Live URL
 
-Your app will be live at:
+Your app is live at:
 ```
 https://your-project-name.glitch.me
 ```
@@ -89,16 +115,20 @@ To change project name:
 1. Click project name at top
 2. Select **"Settings"**
 3. Change **"Project Name"**
-4. Your new URL will be: `https://new-name.glitch.me`
 
 ---
 
-## Step 7: Test Your App
+## Step 7: Verify Python is Running
 
-1. Open your Glitch URL in browser
-2. Dashboard should load
-3. Test WebSocket connection
-4. Check logs in Glitch editor (click **"Logs"** button)
+1. Click **"Tools"** → **"Logs"**
+2. You should see:
+   ```
+   Starting Python FastAPI server...
+   Node.js proxy server running on port 3000
+   ```
+
+3. Open your URL: `https://your-project.glitch.me`
+4. Dashboard should load!
 
 ---
 

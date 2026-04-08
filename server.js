@@ -14,7 +14,7 @@ const PYTHON_PORT = 8000;
 // Start Python uvicorn server
 console.log('Starting Python FastAPI server...');
 
-const pythonProcess = spawn('python3', [
+const pythonProcess = spawn('python', [
   '-m', 'uvicorn',
   'app:app',
   '--host', '0.0.0.0',

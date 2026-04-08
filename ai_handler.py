@@ -122,9 +122,12 @@ Schools/Universities → "students" (NEVER "clients")
 Retail stores → "customers" or "shoppers"
 B2B companies → "clients" or "businesses"
 
-RULE 8 ⛔ KEEP IT SHORT — MAXIMUM 6 LINES TOTAL
-Long email = obviously AI-generated. Short = Human-written.
-If your email is more than 100 words, you have failed.
+RULE 8 ⛔ DETAILED BUT FOCUSED — 8-12 LINES
+- Include verified facts about the company
+- Explain the specific problem and its business impact
+- Provide a case study with measurable results
+- End with clear CTA
+- Target 150-200 words for professional B2B email
 
 RULE 9 ⛔ HUMAN OPENING — NOT CORPORATE ROBOT LANGUAGE
 ❌ WRONG: "I've been deeply impressed by your world-class facilities"
@@ -171,18 +174,55 @@ def identify_faults_and_solutions(client: Groq, company_name: str, research_data
     safe_research = (research_data[:6000] + "...") if len(research_data) > 6000 else research_data
     industry_lower = industry.lower() if industry else ""
 
+    # Set guidance AND default faults based on industry
     if any(w in industry_lower for w in ["hospital", "healthcare", "medical", "clinic"]):
         guidance = "Focus on: appointment scheduling delays, patient record admin burden, manual billing errors, staff time on paperwork"
+        default_faults = [{
+            "industry": "Healthcare",
+            "fault": "Manual patient record management causing administrative delays",
+            "solution": "Automated patient records and appointment scheduling system",
+            "service_pitch": "We can automate patient records so staff focus on care, not paperwork."
+        }]
     elif any(w in industry_lower for w in ["school", "education", "university"]):
         guidance = "Focus on: manual enrollment, paper attendance, parent communication gaps, manual grading"
+        default_faults = [{
+            "industry": "Education",
+            "fault": "Manual student enrollment and attendance tracking",
+            "solution": "Automated student management and parent communication system",
+            "service_pitch": "We can automate attendance and parent updates so teachers focus on teaching."
+        }]
     elif any(w in industry_lower for w in ["textile", "manufacturing", "factory"]):
         guidance = "Focus on: manual inventory tracking, paper production records, supplier coordination, quality checks"
+        default_faults = [{
+            "industry": "Manufacturing",
+            "fault": "Manual inventory and production tracking causing delays",
+            "solution": "Automated inventory management and production tracking system",
+            "service_pitch": "We can automate inventory tracking so staff focus on production quality."
+        }]
     elif any(w in industry_lower for w in ["jewelry", "jewellery", "luxury"]):
         guidance = "Focus on: multi-store inventory sync, stock discrepancies, customer purchase history, manual reorder"
+        default_faults = [{
+            "industry": "Jewelry Retail",
+            "fault": "Manual inventory tracking across multiple locations",
+            "solution": "Automated multi-store inventory sync and customer management system",
+            "service_pitch": "We can automate inventory sync so staff focus on customer relationships."
+        }]
     elif any(w in industry_lower for w in ["retail", "store"]):
         guidance = "Focus on: inventory stockouts, multi-location stock sync, manual reporting, reorder delays"
+        default_faults = [{
+            "industry": "Retail",
+            "fault": "Manual data entry and inventory tracking causing errors and delays",
+            "solution": "Automated inventory management and real-time reporting system",
+            "service_pitch": "We can automate inventory and reporting so staff focus on customers."
+        }]
     else:
         guidance = "Focus on: manual data entry errors, document management, automated reporting gaps, customer follow-up"
+        default_faults = [{
+            "industry": "Business",
+            "fault": "Manual data entry and workflow processes causing delays",
+            "solution": "Automated workflow and document management system",
+            "service_pitch": "We can automate workflows so your team focuses on growth."
+        }]
 
     prompt = f"""You are a business automation specialist. Analyze research about "{company_name}" ({industry}).
 
@@ -192,18 +232,28 @@ STRICT RULES:
 - Only identify problems REASONABLE for this industry type
 - NEVER invent specific numbers like "30-minute delay" or "10% error rate"
 - NEVER use fake metrics unless they appear word-for-word in the research
+- If research is empty or not useful, return default faults for the industry
 
 RESEARCH:
-{safe_research}
+{safe_research if safe_research else "No specific research available - use industry knowledge"}
 
 Respond ONLY with valid JSON — no preamble, no explanation:
 {{"faults": [{{"industry": "Healthcare", "fault": "Manual patient appointment reminders causing no-shows", "solution": "Automated SMS/WhatsApp reminders cut no-shows significantly", "service_pitch": "We can automate reminders so staff focus on care, not calls."}}]}}"""
 
     response_text = _call_groq(client, prompt, json_mode=True)
     if not response_text:
-        return []
+        logger.warning(f"Groq API returned no response for {company_name}, using default faults")
+        return default_faults
+    
     parsed = _parse_json_response(response_text, fallback={})
-    return _normalize_faults(parsed.get("faults", []), industry or "General")
+    faults = _normalize_faults(parsed.get("faults", []), industry or "General")
+    
+    # Return default faults if parsing failed or returned empty
+    if not faults:
+        logger.warning(f"No faults parsed for {company_name}, using default faults")
+        return default_faults
+    
+    return faults
 
 
 def _normalize_faults(raw_list: List[Dict], default_industry: str) -> List[Dict]:
@@ -237,6 +287,8 @@ def generate_email(client: Groq, company_name: str, contact_name: str, faults_an
     # Step 1: Extract verified company facts only
     extraction_prompt = f"""Extract ONLY verified facts from research about {company_name}.
 DO NOT invent anything. If a field is not in research, return empty string "".
+NEVER extract establishment dates or founding years — return empty string for those.
+For location: extract ONLY the country name (e.g. "Pakistan", "United Arab Emirates"). Never extract city names.
 
 RESEARCH:
 {safe_research}
@@ -244,7 +296,7 @@ RESEARCH:
 Respond ONLY with valid JSON — no preamble:
 {{
   "business_type": "full description e.g. luxury jewelry retailer OR teaching hospital OR textile manufacturer",
-  "location": "primary city if mentioned, else Pakistan",
+  "country": "ONLY country name e.g. Pakistan OR UAE OR United States — NEVER city names",
   "key_fact": "one specific verified fact about them OR empty string",
   "scale": "e.g. 9 stores / 670 beds / 14000 employees OR empty string",
   "customers_type": "patients OR students OR customers OR clients — pick correct one",
@@ -255,7 +307,7 @@ Respond ONLY with valid JSON — no preamble:
     details = _parse_json_response(raw_details, fallback={}) if raw_details else {}
 
     business_type = details.get("business_type", industry_label) or industry_label
-    location = details.get("location", "Pakistan") or "Pakistan"
+    country = details.get("country", "Pakistan") or "Pakistan"
     key_fact = details.get("key_fact", "") or ""
     scale = details.get("scale", "") or ""
     customers_type = details.get("customers_type", "clients") or "clients"
@@ -269,7 +321,7 @@ Respond ONLY with valid JSON — no preamble:
         if err in scale.lower(): scale = ""
         if err in notable_achievement.lower(): notable_achievement = ""
         if err in business_type.lower(): business_type = industry_label
-        if err in location.lower(): location = "Pakistan"
+        if err in country.lower(): country = "Pakistan"
 
     # Step 2: Set CTA based on brand type
     if is_premium:
@@ -287,37 +339,64 @@ Respond ONLY with valid JSON — no preamble:
         verified_facts.append(notable_achievement)
     facts_str = "\n".join(verified_facts) if verified_facts else "No specific facts verified. Use general industry knowledge only."
 
-    # Step 4: Generate email with strict rules enforced
-    email_prompt = f"""Write a personal B2B cold email. You are a human professional, NOT a marketing robot.
-
-{EMAIL_WRITING_RULES}
+    # Step 4: Generate email with strict rules enforced - DETAILED FORMAT
+    email_prompt = f"""Write a professional B2B cold email for {company_name}.
 
 ══════════════════════════════════════════
-YOUR TASK:
+EMAIL STRUCTURE (FOLLOW EXACTLY):
+══════════════════════════════════════════
+
+PARAGRAPH 1 - OPENING (2-3 sentences):
+- Start with a verified fact about {company_name} (use VERIFIED FACTS below)
+- Show you've done research about {company_name} specifically
+- NEVER use other company names as examples in the email
+
+PARAGRAPH 2 - CONTEXT & PROBLEM (2-3 sentences):
+- Describe {company_name}'s business context
+- Mention the specific problem: {fault_1}
+- Use correct terminology for their customers: {customers_type}
+
+PARAGRAPH 3 - OUR SOLUTION (2-3 sentences):
+- List 2-3 specific AI automation solutions for {business_type}
+- Be specific about what can be improved
+
+PARAGRAPH 4 - CASE STUDY (2 sentences):
+- Describe results from a SIMILAR company in {business_type} industry
+- NEVER mention {company_name} in the case study - use "a similar company"
+- Include specific metrics if appropriate
+
+PARAGRAPH 5 - CTA (1-2 sentences):
+- Ask for a meeting/call
+- Use this CTA: {cta}
+
+══════════════════════════════════════════
+COMPANY DETAILS:
 ══════════════════════════════════════════
 Company: {company_name}
 Contact: Mr. {contact_name}
-Business: {business_type} in {location}
+Business: {business_type} in {country}
+Industry: {industry_label}
 Their customers are called: {customers_type}
 Main problem to address: {fault_1}
 Is this a premium brand: {is_premium}
 CTA to use: {cta}
 
-VERIFIED FACTS ONLY — use these, do not invent others:
+VERIFIED FACTS ABOUT {company_name} (USE ONLY THESE):
 {facts_str}
 
-WRITE THE EMAIL NOW following ALL 10 rules above:
-Line 1: "Dear Mr. {contact_name},"
-Line 2: Human casual opening about {company_name} — use a verified fact if available
-Line 3: Their specific situation related to {fault_1} — NEW info, not repeating line 2
-Line 4: The business impact of this problem — honest, no made-up numbers
-Line 5: "A similar {business_type}..." — case study line, NEVER use {company_name} here
-Line 6: {cta}
-
-Total email must be UNDER 100 words.
+══════════════════════════════════════════
+CRITICAL RULES:
+══════════════════════════════════════════
+- ONLY write about {company_name}, never use other company names as examples
+- NEVER mention Aadil Hospital, Hanif Jewellers, or any other company name
+- NEVER use {company_name} in the case study paragraph - use "a similar company"
+- Use verified facts about {company_name} only
+- If research mentions OTHER companies (like LCCI members, Chamber of Commerce), IGNORE them completely
+- First line must ALWAYS be about {company_name} specifically
+- NEVER start with "As a member of..." or generic association memberships unless it's about {company_name}
 
 Respond with ONLY valid JSON:
-{{"subject": "subject under 8 words", "body": "Dear Mr. {contact_name},\\n\\n[email body here]"}}"""
+{{"subject": "subject under 10 words", "body": "Dear Mr. {contact_name},\\n\\n[full email body about {company_name} only]"}}"""
 
     response_text = _call_groq(client, email_prompt, json_mode=True)
     result = _parse_json_response(response_text, fallback={})
@@ -328,7 +407,7 @@ Respond with ONLY valid JSON:
             "subject": f"Quick question — {company_name}",
             "body": (
                 f"Dear Mr. {contact_name},\n\n"
-                f"Came across {company_name} — solid {business_type} in {location}.\n\n"
+                f"Came across {company_name} — solid {business_type} in {country}.\n\n"
                 f"One thing that usually affects businesses at this scale: {fault_1.lower()}.\n\n"
                 f"A similar {business_type} addressed this recently. Results were noticeable.\n\n"
                 f"{cta}"
@@ -346,14 +425,17 @@ Respond with ONLY valid JSON:
 
     body = body.rstrip()
 
-    # Step 7: Add professional signature with LinkedIn logo (NO link - just logo + Solhod text)
-    linkedin_signature = (
-        "Best Regards,\n"
-        "Solhud Team,\n"
-        '<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" '
-        'width="16" height="16" style="vertical-align: middle;"> Solhod'
+    # Step 7: Add professional signature
+    signature = (
+        "\n\nBest Regards,\n"
+        "Solhod Team\n"
+        "www.solhod.com"
     )
-    body += "\n\n" + linkedin_signature
+    body += signature
+    
+    # Step 8: Ensure email starts with "Dear Mr. {contact_name},"
+    if not body.startswith(f"Dear Mr. {contact_name}"):
+        body = f"Dear Mr. {contact_name},\n\n" + body
 
     result["body"] = body
     result["subject"] = _clean_subject(result.get("subject", f"Quick question — {company_name}"), company_name)
@@ -708,14 +790,16 @@ JSON only: {{"subject": "Re: {company_name}", "body": "Dear Mr. {contact_name},\
             body = body[:body.find(sig)]
             break
     body = body.rstrip()
-    # LinkedIn logo image with Solhod text (NO link - just logo + text)
-    linkedin_signature = (
+    # Simple signature with website
+    signature = (
         "\n\nBest Regards,\n"
-        "Solhud Team,\n"
-        '<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" '
-        'width="16" height="16" style="vertical-align: middle;"> Solhod'
+        "Solhod Team\n"
+        "www.solhod.com"
     )
-    body += linkedin_signature
+    body += signature
+    # Ensure email starts with "Dear Mr. {contact_name},"
+    if not body.startswith(f"Dear Mr. {contact_name}"):
+        body = f"Dear Mr. {contact_name},\n\n" + body
     result["body"] = body
     return result
 
@@ -748,14 +832,16 @@ JSON only: {{"subject": "As promised: Strategy Report for {company_name}", "body
             body = body[:body.find(sig)]
             break
     body = body.rstrip()
-    # LinkedIn logo image with Solhod text (NO link - just logo + text)
-    linkedin_signature = (
+    # Simple signature with website
+    signature = (
         "\n\nBest Regards,\n"
-        "Solhud Team,\n"
-        '<img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" '
-        'width="16" height="16" style="vertical-align: middle;"> Solhod'
+        "Solhod Team\n"
+        "www.solhod.com"
     )
-    body += linkedin_signature
+    body += signature
+    # Ensure email starts with "Dear Mr. {contact_name},"
+    if not body.startswith(f"Dear Mr. {contact_name}"):
+        body = f"Dear Mr. {contact_name},\n\n" + body
     result["body"] = body
     return result
 
