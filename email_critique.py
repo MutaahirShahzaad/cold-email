@@ -58,8 +58,9 @@ RULE 4: TONE & PERSONALIZATION
 RULE 5: PARAGRAPH FORMATTING
 - Is the email a single wall of text?
 - It MUST have clear paragraph breaks (blank lines between sections).
-- Each paragraph should be 2-3 short sentences MAX.
+- Each paragraph should be substantive — 2-4 sentences with real detail.
 - Professional business email format with proper spacing.
+- NOT too short/generic — should show research and expertise.
 
 ══════════════════════════════════════════
 RESPOND WITH ONLY VALID JSON — NO PREAMBLE:
