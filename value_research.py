@@ -6,7 +6,6 @@ NEVER points out mistakes or faults.
 
 import os
 import logging
-from groq import Groq
 from research import research_company
 from ai_handler import get_groq_client
 
@@ -32,22 +31,17 @@ INDUSTRY: {industry}
 RESEARCH DATA:
 {raw_research}
 
-══════════════════════════════════════════
-YOUR TASK — PROVIDE POSITIVE, VALUE-DRIVEN INSIGHTS ONLY:
-══════════════════════════════════════════
-
 RULES:
 - NEVER point out mistakes, faults, or "problems"
 - Focus on OPPORTUNITIES and FUTURE possibilities
-- Be specific and actionable
+- Be specific about AI innovations in this industry
 - Tone: Professional, optimistic, forward-thinking
 
 Respond ONLY with valid JSON — no preamble:
 {{
-  "industry_trends": ["Trend 1", "Trend 2", "Trend 3"],
-  "ai_opportunities": ["Opportunity 1", "Opportunity 2", "Opportunity 3"],
-  "recommended_tools": [
-    {{"name": "Tool Name", "purpose": "What it does", "benefit": "How it helps this company"}}
+  "ai_innovations": ["Specific AI innovation 1 in this industry", "Specific AI innovation 2"],
+  "ai_tools": [
+    {{"name": "Specific AI tool name", "what_it_does": "What this tool actually does", "benefit_for_company": "How it helps this specific company"}}
   ],
   "company_strengths": ["Strength 1 from research", "Strength 2 from research"],
   "personalized_angle": "One sentence about why this company is well-positioned for AI adoption"
@@ -61,10 +55,10 @@ Respond ONLY with valid JSON — no preamble:
     if not result:
         logger.warning(f"Value research failed for {company_name}, using fallback")
         result = {
-            "industry_trends": ["AI automation is transforming operations", "Smart businesses adopting intelligent workflows"],
-            "ai_opportunities": ["Streamline repetitive tasks", "Enhance decision-making with data insights"],
-            "recommended_tools": [
-                {"name": "AI Automation Platform", "purpose": "Automate routine workflows", "benefit": "Save time for strategic work"}
+            "ai_innovations": ["AI-powered demand forecasting", "Automated quality inspection systems"],
+            "ai_tools": [
+                {"name": "AI Demand Forecasting", "what_it_does": "Predicts customer demand using machine learning", "benefit_for_company": "Reduces waste and optimizes inventory"},
+                {"name": "Computer Vision QC", "what_it_does": "Automatically detects defects in production", "benefit_for_company": "Improves quality and reduces returns"}
             ],
             "company_strengths": ["Established business presence"],
             "personalized_angle": f"{company_name} is well-positioned to leverage AI for continued growth."
@@ -77,57 +71,54 @@ def generate_value_driven_email(company_name: str, contact_name: str, industry: 
                                  sender_name: str = "", sender_company: str = "SolHud",
                                  sender_phone: str = "", sender_linkedin: str = "") -> dict:
     """
-    Generate a positive, value-driven outreach email.
+    Generate a positive, value-driven outreach email with proper paragraph formatting.
     """
     groq_client = get_groq_client(os.getenv("GROQ_API_KEY"))
     research_data = value_driven_research(company_name, industry, sender_name, sender_company)
 
-    trends = ", ".join(research_data.get("industry_trends", []))
-    opportunities = ", ".join(research_data.get("ai_opportunities", []))
-    tools = research_data.get("recommended_tools", [])
+    ai_innovations = research_data.get("ai_innovations", [])
+    ai_tools = research_data.get("ai_tools", [])
     strengths = research_data.get("company_strengths", [])
     angle = research_data.get("personalized_angle", "")
 
-    tools_str = "\n".join([f"- {t['name']}: {t['purpose']} → {t['benefit']}" for t in tools]) if tools else "AI automation tools"
+    innovations_str = "\n".join([f"- {inv}" for inv in ai_innovations]) if ai_innovations else "AI-driven automation and smart analytics"
+    tools_str = "\n".join([f"- {t['name']}: {t['what_it_does']} → {t['benefit_for_company']}" for t in ai_tools])
     strengths_str = ", ".join(strengths) if strengths else "strong market presence"
 
-    prompt = f"""Write a positive, value-driven B2B outreach email for {company_name}.
+    prompt = f"""Write a professional B2B email for {company_name} about AI innovations.
 
 ══════════════════════════════════════════
-EMAIL STRUCTURE:
+EMAIL FORMAT — EXACT PARAGRAPH STRUCTURE:
 ══════════════════════════════════════════
 
-PARAGRAPH 1 - APPRECIATION (2 sentences):
-- Start with genuine appreciation about {company_name}
-- Mention their strengths: {strengths_str}
-
-PARAGRAPH 2 - INDUSTRY INSIGHT (2-3 sentences):
-- Share positive industry trends: {trends}
-- Show how forward-thinking companies are embracing AI
-
-PARAGRAPH 3 - OPPORTUNITY (2 sentences):
-- Highlight AI opportunities: {opportunities}
-- Recommend tools:
+Line 1: Dear Mr. {contact_name},
+Line 2: (blank line)
+Line 3-4: Short appreciation paragraph about {company_name}
+Line 5: (blank line)
+Line 6-8: Paragraph about AI INNOVATIONS in their industry. Name specific AI technologies and WHAT they actually DO:
+{innovations_str}
+Line 9: (blank line)
+Line 10-12: Paragraph about specific AI TOOLS to implement:
 {tools_str}
-
-PARAGRAPH 4 - PERSONALIZED ANGLE (1-2 sentences):
-- Use this angle: {angle}
-- Position {company_name} as future-ready
-
-PARAGRAPH 5 - CTA (1 sentence):
-- "Worth a quick 15-minute call to explore how AI can accelerate your growth?"
+Line 13: (blank line)
+Line 14-15: Future positioning paragraph: {angle}
+Line 16: (blank line)
+Line 17: Worth a quick 15-minute call to discuss the opportunities?
 
 ══════════════════════════════════════════
-CRITICAL RULES:
+CRITICAL FORMATTING RULES:
 ══════════════════════════════════════════
+- Each paragraph MUST be separated by EXACTLY ONE blank line
+- Use \n\n between paragraphs (double newline)
+- Each paragraph = 2-3 short sentences MAX
+- NO wall of text. Clear paragraph breaks.
+- Focus on AI INNOVATIONS — name specific AI tools and what they DO
+- Be technical enough to show expertise, simple enough to be readable
 - NEVER mention problems, faults, or mistakes
-- ALWAYS positive and forward-looking
-- Professional but warm tone
 - 150-200 words total
-- End with clear CTA
 
-Respond with ONLY valid JSON:
-{{"subject": "subject under 10 words", "body": "Dear Mr. {contact_name},\\n\\n[full email body]"}}"""
+Respond with ONLY valid JSON — no preamble:
+{{"subject": "subject under 10 words", "body": "Dear Mr. {contact_name},\n\n[short paragraph]\n\n[AI innovations paragraph]\n\n[AI tools paragraph]\n\n[future paragraph]\n\nWorth a quick 15-minute call to discuss the opportunities?"}}"""
 
     from ai_handler import _call_groq, _parse_json_response
 
@@ -135,14 +126,19 @@ Respond with ONLY valid JSON:
     result = _parse_json_response(response_text, fallback={})
 
     if not result or "subject" not in result or "body" not in result:
+        # Fallback email with proper formatting
+        tools_preview = ai_tools[0].get("name", "AI automation") if ai_tools else "AI automation"
+        tools_preview2 = ai_tools[1].get("name", "predictive analytics") if len(ai_tools) > 1 else "predictive analytics"
+
         result = {
-            "subject": f"AI growth opportunity — {company_name}",
+            "subject": f"AI innovation for {company_name}",
             "body": (
                 f"Dear Mr. {contact_name},\n\n"
-                f"I've been following {company_name}'s progress — impressive work in the {industry} space.\n\n"
-                f"AI is creating exciting opportunities for companies like yours. From automation to smarter decision-making, the possibilities are significant.\n\n"
-                f"I'd love to share how forward-thinking businesses are using AI tools to scale efficiently.\n\n"
-                f"Worth a quick 15-minute call to explore how AI can accelerate your growth?"
+                f"I've been following {company_name}'s work — {strengths_str}.\n\n"
+                f"The {industry} sector is seeing remarkable AI innovation right now. {innovations_str[0] if ai_innovations else 'AI-powered automation'} is helping companies transform their operations.\n\n"
+                f"Two tools that could benefit {company_name}: {tools_preview} and {tools_preview2}. These can optimize workflows and improve decision-making.\n\n"
+                f"{angle}\n\n"
+                f"Worth a quick 15-minute call to discuss the opportunities?"
             )
         }
 
@@ -160,5 +156,5 @@ Respond with ONLY valid JSON:
     )
 
     result["body"] = body
-    result["subject"] = result.get("subject", f"AI growth opportunity — {company_name}")[:60]
+    result["subject"] = result.get("subject", f"AI innovation for {company_name}")[:60]
     return result

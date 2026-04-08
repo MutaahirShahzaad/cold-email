@@ -55,6 +55,12 @@ RULE 4: TONE & PERSONALIZATION
 - Opening should be ENGAGING, show genuine research, and feel personal.
 - Generic openings = Deleted email.
 
+RULE 5: PARAGRAPH FORMATTING
+- Is the email a single wall of text?
+- It MUST have clear paragraph breaks (blank lines between sections).
+- Each paragraph should be 2-3 short sentences MAX.
+- Professional business email format with proper spacing.
+
 ══════════════════════════════════════════
 RESPOND WITH ONLY VALID JSON — NO PREAMBLE:
 ══════════════════════════════════════════
@@ -82,6 +88,12 @@ RESPOND WITH ONLY VALID JSON — NO PREAMBLE:
     "score": 0-10,
     "passed": true/false,
     "issues": ["Issue 1"],
+    "explanation": "Why it passed or failed"
+  }},
+  "paragraph_formatting": {{
+    "score": 0-10,
+    "passed": true/false,
+    "issues": ["Issue 1 - e.g. wall of text detected"],
     "explanation": "Why it passed or failed"
   }},
   "overall_score": 0-10,
@@ -123,7 +135,7 @@ def fix_email_based_on_critique(company_name: str, contact_name: str, industry: 
     groq_client = get_groq_client(os.getenv("GROQ_API_KEY"))
 
     issues_summary = []
-    for category in ["negative_bias", "industry_specificity", "value_vs_pain", "tone_personalization"]:
+    for category in ["negative_bias", "industry_specificity", "value_vs_pain", "tone_personalization", "paragraph_formatting"]:
         cat_data = critique.get(category, {})
         if not cat_data.get("passed", True):
             issues_summary.extend(cat_data.get("issues", []))
@@ -159,7 +171,9 @@ RULES FOR REWRITE:
 - Show SPECIFIC industry knowledge
 - Make the opening engaging — don't just repeat company name
 - Value-driven tone throughout
-- 150-200 words
+- EACH paragraph separated by a blank line (\n\n)
+- Max 2-3 short sentences per paragraph
+- 150-200 words total
 - End with clear CTA
 
 Respond with ONLY valid JSON:
