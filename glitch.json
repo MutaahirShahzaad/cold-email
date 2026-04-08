@@ -1,0 +1,24 @@
+{
+  "name": "cold-email-agent",
+  "version": "1.0.0",
+  "description": "AI-powered Cold Email Outreach System",
+  "scripts": {
+    "start": "bash start.sh"
+  },
+  "engines": {
+    "node": "16.x"
+  },
+  "install": {
+    "python": "3.11"
+  },
+  "env": {
+    "GROQ_API_KEY": {
+      "description": "Your Groq API key for AI features",
+      "required": true
+    },
+    "TAVILY_API_KEY": {
+      "description": "Your Tavily API key for research",
+      "required": true
+    }
+  }
+}
