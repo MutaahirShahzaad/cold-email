@@ -23,6 +23,7 @@ from ai_handler import (
     create_pdf_report
 )
 from value_research import generate_value_driven_email
+from email_critique import critique_email, fix_email_based_on_critique
 from sheets_handler import (
     get_sheets_client, 
     fetch_leads, 
@@ -283,8 +284,47 @@ def main(event_callback=None, batch_size=0, data_source_type="sheets", data_sour
                         sender_linkedin=SENDER_LINKEDIN
                     )
                     email_data["attachment"] = pdf_filename
-                    new_status = "asset sent" 
+                    new_status = "asset sent"
                     new_count = int(lead.get("followup_count", 0) or 0) + 1
+
+                # ── AI Quality Check: Critique email before sending ──
+                subject = email_data.get("subject", "Follow-up")
+                body = email_data.get("body", "")
+
+                log_event(f"🔍 AI Quality Check: Analyzing email for {company}...")
+                critique = critique_email(company, lead.get("industry", ""), body, subject)
+
+                overall_score = critique.get("overall_score", 0)
+                overall_passed = critique.get("overall_passed", False)
+
+                if not overall_passed:
+                    log_event(f"⚠️ Email score: {overall_score}/10 — Issues found. Attempting auto-fix...", "warning")
+                    critical_fixes = critique.get("critical_fixes_needed", [])
+                    improvements = critique.get("suggested_improvements", [])
+                    for fix in critical_fixes:
+                        log_event(f"  🔧 Critical: {fix}", "warning")
+                    for imp in improvements:
+                        log_event(f"  💡 Improve: {imp}", "info")
+
+                    fixed = fix_email_based_on_critique(
+                        company, contact, lead.get("industry", ""),
+                        body, critique, SENDER_NAME, SENDER_COMPANY
+                    )
+                    if fixed and "body" in fixed:
+                        body = fixed.get("body", body)
+                        subject = fixed.get("subject", subject)
+                        email_data["body"] = body
+                        email_data["subject"] = subject
+                        log_event(f"✅ Email improved! Re-checking...", "success")
+
+                        # Re-critique the fixed version
+                        critique2 = critique_email(company, lead.get("industry", ""), body, subject)
+                        if critique2.get("overall_passed", False):
+                            log_event(f"✅ Fixed email passed! Score: {critique2.get('overall_score', 0)}/10", "success")
+                        else:
+                            log_event(f"⚠️ Fixed email still has issues. Sending original anyway.", "warning")
+                else:
+                    log_event(f"✅ Email passed quality check! Score: {overall_score}/10", "success")
 
                 # Send Email
                 subject = email_data.get("subject", "Follow-up")
