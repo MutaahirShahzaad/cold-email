@@ -400,6 +400,13 @@
                                 <span class="stat-label" style="display:block; margin-bottom:0.5rem;">Batch Size (0 = all)</span>
                                 <input type="number" id="batchSize" placeholder="10">
                             </div>
+                            <div style="flex:1;">
+                                <span class="stat-label" style="display:block; margin-bottom:0.5rem;">Approach</span>
+                                <select id="approachSelect" style="width:100%; padding:0.75rem 1rem; background:var(--glass-medium); border:1px solid var(--border); border-radius:1rem; color:var(--text); font-family:inherit;">
+                                    <option value="all">Standard (Faults-based)</option>
+                                    <option value="value">Value-Driven (Positive)</option>
+                                </select>
+                            </div>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
                             <div style="display: flex; gap: 1rem;">
@@ -625,9 +632,10 @@
         const stopBtn = document.getElementById('stopBtn');
 
         startBtn.onclick = () => {
+            const approach = document.getElementById('approachSelect').value;
             const payload = {
                 action: 'start',
-                mode: 'outreach',
+                mode: approach,
                 batch_size: parseInt(document.getElementById('batchSize').value || 0)
             };
             ws.send(JSON.stringify(payload));

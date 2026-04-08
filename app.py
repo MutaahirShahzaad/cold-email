@@ -99,6 +99,8 @@ async def websocket_endpoint(websocket: WebSocket):
                     try:
                         batch_size = int(payload.get("batch_size", 0) or 0)
                         mode = payload.get("mode", "all")
+                        if mode not in ("all", "replies", "value"):
+                            mode = "all"
                     except (ValueError, TypeError):
                         batch_size = 0
                         mode = "all"

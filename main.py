@@ -13,15 +13,16 @@ from dotenv import load_dotenv
 
 from research import research_company
 from ai_handler import (
-    get_groq_client, 
-    identify_faults_and_solutions, 
-    generate_email, 
+    get_groq_client,
+    identify_faults_and_solutions,
+    generate_email,
     generate_followup_email,
     is_interested,
     generate_asset_email,
     generate_strategy_report,
     create_pdf_report
 )
+from value_research import generate_value_driven_email
 from sheets_handler import (
     get_sheets_client, 
     fetch_leads, 
@@ -215,35 +216,50 @@ def main(event_callback=None, batch_size=0, data_source_type="sheets", data_sour
 
             try:
                 if task_type == "outreach":
-                    log_event(f"🔍 Researching {company}...")
-                    research_data = research_company(company)
-                    
-                    log_event(f"🤖 Identifying gaps (Groq)...")
-                    faults = identify_faults_and_solutions(groq_client, company, research_data, industry=lead.get("industry", ""))
-                    
-                    if not faults:
-                        log_event(f"ℹ️ No gaps found for {company} or Groq generation failed. Check API dashboard if this persists.")
-                        st = "error - generation failed"
-                        if data_source_type == "sheets":
-                            update_lead_status(sheets_client, sheet_id, GOOGLE_SHEET_NAME, row, st)
-                        else:
-                            update_lead_status_excel(data_source_value, row, st)
-                        error_count += 1
-                        continue
-                    
-                    log_event(f"✉ Drafting initial outreach...")
-                    email_data = generate_email(
-                        groq_client, 
-                        company_name=company, 
-                        contact_name=contact, 
-                        faults_and_solutions=faults, 
-                        industry=lead.get("industry", ""), 
-                        sender_name=SENDER_NAME, 
-                        sender_company=SENDER_COMPANY,
-                        sender_phone=SENDER_PHONE,
-                        sender_linkedin=SENDER_LINKEDIN,
-                        research_data=research_data
-                    )
+                    # Check if mode is 'value' (value-driven) or 'all' (default faults-based)
+                    use_value_approach = mode == "value"
+
+                    if use_value_approach:
+                        log_event(f"✨ Value-driven research for {company}...")
+                        email_data = generate_value_driven_email(
+                            company_name=company,
+                            contact_name=contact,
+                            industry=lead.get("industry", ""),
+                            sender_name=SENDER_NAME,
+                            sender_company=SENDER_COMPANY,
+                            sender_phone=SENDER_PHONE,
+                            sender_linkedin=SENDER_LINKEDIN
+                        )
+                    else:
+                        log_event(f"🔍 Researching {company}...")
+                        research_data = research_company(company)
+
+                        log_event(f"🤖 Identifying gaps (Groq)...")
+                        faults = identify_faults_and_solutions(groq_client, company, research_data, industry=lead.get("industry", ""))
+
+                        if not faults:
+                            log_event(f"ℹ️ No gaps found for {company} or Groq generation failed. Check API dashboard if this persists.")
+                            st = "error - generation failed"
+                            if data_source_type == "sheets":
+                                update_lead_status(sheets_client, sheet_id, GOOGLE_SHEET_NAME, row, st)
+                            else:
+                                update_lead_status_excel(data_source_value, row, st)
+                            error_count += 1
+                            continue
+
+                        log_event(f"✉ Drafting initial outreach...")
+                        email_data = generate_email(
+                            groq_client,
+                            company_name=company,
+                            contact_name=contact,
+                            faults_and_solutions=faults,
+                            industry=lead.get("industry", ""),
+                            sender_name=SENDER_NAME,
+                            sender_company=SENDER_COMPANY,
+                            sender_phone=SENDER_PHONE,
+                            sender_linkedin=SENDER_LINKEDIN,
+                            research_data=research_data
+                        )
                     new_status = "sent"
                     new_count = 1
 
