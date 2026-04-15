@@ -5,7 +5,15 @@
       "Bash(python *)",
       "Bash(tasklist)",
       "Bash(findstr *)",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "Bash(del *)",
+      "Bash(dir *)",
+      "Bash(taskkill *)",
+      "Bash(rmdir *)",
+      "Bash(r *)",
+      "Bash(@if *)",
+      "Bash(pip install *)",
+      "Bash(git add *)"
     ]
   },
   "$version": 3

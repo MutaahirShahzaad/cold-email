@@ -80,21 +80,26 @@ async def upload_excel(file: UploadFile = File(...)):
 # Global state for stopping background tasks
 current_stop_event = None
 
+# Global state for email approval workflow
+pending_email = None  # Stores email data waiting for approval
+approval_event = threading.Event()  # Signals when user makes a decision
+approval_decision = None  # "accept" or "deny"
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    global current_source, current_stop_event
+    global current_source, current_stop_event, pending_email, approval_event, approval_decision
     await manager.connect(websocket)
-    
+
     # Send initial sources
     await websocket.send_json({"type": "sources_list", "data": config_handler.load_config()})
-    
+
     try:
         while True:
             data = await websocket.receive_text()
             try:
                 payload = json.loads(data)
                 action = payload.get("action")
-                
+
                 if action == "start":
                     try:
                         batch_size = int(payload.get("batch_size", 0) or 0)
@@ -104,19 +109,31 @@ async def websocket_endpoint(websocket: WebSocket):
                     except (ValueError, TypeError):
                         batch_size = 0
                         mode = "all"
-                    
+
                     if not current_source.get("value"):
                         await websocket.send_json({"type": "log", "message": "⚠️ Select a data source first.", "level": "error"})
                         await manager.broadcast({"type": "finished"}) # Reset button
                         continue
-                    
+
                     # Create a new stop event for this run
                     current_stop_event = threading.Event()
-                        
+
                     msg = f"🚀 Starting {mode} run (batch={batch_size if batch_size > 0 else 'ALL'})..."
+                    
+                    # Set up email approval callback
+                    def email_approval_callback(data):
+                        """Callback to send email preview to WebSocket."""
+                        import asyncio
+                        asyncio.run(manager.broadcast(data))
+                    
+                    outreach_logic.set_email_approval_callback(email_approval_callback)
+                    
+                    # Import approval handlers
+                    from main import handle_email_approval, handle_email_denial
+                    
                     threading.Thread(
-                        target=outreach_logic.main, 
-                        args=(sync_callback, batch_size, current_source["type"], current_source["value"], mode, current_stop_event), 
+                        target=outreach_logic.main,
+                        args=(sync_callback, batch_size, current_source["type"], current_source["value"], mode, current_stop_event, True),  # require_approval=True
                         daemon=True
                     ).start()
                     await manager.broadcast({"type": "log", "message": msg, "level": "info"})
@@ -128,7 +145,19 @@ async def websocket_endpoint(websocket: WebSocket):
                         await manager.broadcast({"type": "log", "message": "🛑 Stop signal sent. Please wait for current step to finish.", "level": "warning"})
                     else:
                         await websocket.send_json({"type": "log", "message": "ℹ️ No process is currently running.", "level": "info"})
-                
+
+                elif action == "approve_email":
+                    # User accepted the email
+                    from main import handle_email_approval
+                    handle_email_approval()
+                    await manager.broadcast({"type": "log", "message": "✅ Email approved. Sending now...", "level": "success"})
+
+                elif action == "deny_email":
+                    # User denied the email, regenerate
+                    from main import handle_email_denial
+                    handle_email_denial()
+                    await manager.broadcast({"type": "log", "message": "🔄 Regenerating email...", "level": "warning"})
+
                 elif action == "add_sheet":
                     url = payload.get("url", "").strip()
                     if not url: continue

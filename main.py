@@ -25,14 +25,48 @@ from ai_handler import (
 from value_research import generate_value_driven_email
 from email_critique import critique_email, fix_email_based_on_critique
 from sheets_handler import (
-    get_sheets_client, 
-    fetch_leads, 
+    get_sheets_client,
+    fetch_leads,
     fetch_leads_from_excel,
     update_lead_status,
     update_lead_status_excel
 )
 from email_handler import send_email
 from inbox_handler import check_for_replies
+
+# ── Approval workflow globals ──────────────────────────────────────────────────
+_email_approval_event = threading.Event()
+_email_approval_decision = None
+_email_callback = None
+
+def set_email_approval_callback(callback):
+    """Set callback for email approval workflow."""
+    global _email_callback
+    _email_callback = callback
+
+def wait_for_email_approval(email_data, company_name, contact_name):
+    """
+    Send email preview to UI and wait for user approval.
+    Returns True if approved, False if denied (regenerate needed).
+    """
+    global _email_approval_event, _email_approval_decision
+    
+    if _email_callback:
+        _email_callback({
+            "type": "email_preview",
+            "company": company_name,
+            "contact": contact_name,
+            "subject": email_data.get("subject", ""),
+            "body": email_data.get("body", ""),
+            "message": f"📧 Preview email for {company_name}. Please approve or deny."
+        })
+    
+    # Wait for user decision
+    _email_approval_event.clear()
+    _email_approval_decision = None
+    _email_approval_event.wait()  # Blocks until user clicks Accept or Deny
+    
+    return _email_approval_decision == "accept"
 
 # ── Logging setup ──────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -83,7 +117,19 @@ def validate_config(data_source_type="sheets", data_source_value=None) -> bool:
         return False
     return True
 
-def main(event_callback=None, batch_size=0, data_source_type="sheets", data_source_value=None, mode="all", stop_event=None):
+def handle_email_approval():
+    """Called when user approves an email."""
+    global _email_approval_event, _email_approval_decision
+    _email_approval_decision = "accept"
+    _email_approval_event.set()
+
+def handle_email_denial():
+    """Called when user denies an email."""
+    global _email_approval_event, _email_approval_decision
+    _email_approval_decision = "deny"
+    _email_approval_event.set()
+
+def main(event_callback=None, batch_size=0, data_source_type="sheets", data_source_value=None, mode="value", stop_event=None, require_approval=False):
     """
     Main entry point — orchestrate the full pipeline via Groq.
     """
@@ -179,13 +225,20 @@ def main(event_callback=None, batch_size=0, data_source_type="sheets", data_sour
         if is_stopped(): return
 
         # 4. Filter Outreach Queue ──────────────────────────────────
+        # ONLY process leads with EMPTY status — skip everything else
         final_queue = []
+        skipped_count = 0
         for lead in all_leads:
-            status = str(lead.get("status", "")).strip().lower()
-            if status in ("", "new", "error", "pending"):
+            status = str(lead.get("status", "")).strip()
+            if status == "":
+                # Empty status = new lead, process it
                 final_queue.append({"type": "outreach", "data": lead})
-            elif status == "reply to send":
-                final_queue.append({"type": "interested", "data": lead})
+            else:
+                # Any status (sent, error, pending, new, reply to send, etc.) = SKIP
+                skipped_count += 1
+
+        if skipped_count > 0:
+            log_event(f"⏭️ Skipped {skipped_count} leads (status not empty).")
 
         if not final_queue:
             log_event("🏁 No tasks in queue.")
@@ -217,50 +270,16 @@ def main(event_callback=None, batch_size=0, data_source_type="sheets", data_sour
 
             try:
                 if task_type == "outreach":
-                    # Check if mode is 'value' (value-driven) or 'all' (default faults-based)
-                    use_value_approach = mode == "value"
-
-                    if use_value_approach:
-                        log_event(f"✨ Value-driven research for {company}...")
-                        email_data = generate_value_driven_email(
-                            company_name=company,
-                            contact_name=contact,
-                            industry=lead.get("industry", ""),
-                            sender_name=SENDER_NAME,
-                            sender_company=SENDER_COMPANY,
-                            sender_phone=SENDER_PHONE,
-                            sender_linkedin=SENDER_LINKEDIN
-                        )
-                    else:
-                        log_event(f"🔍 Researching {company}...")
-                        research_data = research_company(company)
-
-                        log_event(f"🤖 Identifying gaps (Groq)...")
-                        faults = identify_faults_and_solutions(groq_client, company, research_data, industry=lead.get("industry", ""))
-
-                        if not faults:
-                            log_event(f"ℹ️ No gaps found for {company} or Groq generation failed. Check API dashboard if this persists.")
-                            st = "error - generation failed"
-                            if data_source_type == "sheets":
-                                update_lead_status(sheets_client, sheet_id, GOOGLE_SHEET_NAME, row, st)
-                            else:
-                                update_lead_status_excel(data_source_value, row, st)
-                            error_count += 1
-                            continue
-
-                        log_event(f"✉ Drafting initial outreach...")
-                        email_data = generate_email(
-                            groq_client,
-                            company_name=company,
-                            contact_name=contact,
-                            faults_and_solutions=faults,
-                            industry=lead.get("industry", ""),
-                            sender_name=SENDER_NAME,
-                            sender_company=SENDER_COMPANY,
-                            sender_phone=SENDER_PHONE,
-                            sender_linkedin=SENDER_LINKEDIN,
-                            research_data=research_data
-                        )
+                    log_event(f"Value-driven research for {company} (services/products, 10 AI use cases)...")
+                    email_data = generate_value_driven_email(
+                        company_name=company,
+                        contact_name=contact,
+                        industry=lead.get("industry", ""),
+                        sender_name=SENDER_NAME,
+                        sender_company=SENDER_COMPANY,
+                        sender_phone=SENDER_PHONE,
+                        sender_linkedin=SENDER_LINKEDIN
+                    )
                     new_status = "sent"
                     new_count = 1
 
@@ -287,44 +306,46 @@ def main(event_callback=None, batch_size=0, data_source_type="sheets", data_sour
                     new_status = "asset sent"
                     new_count = int(lead.get("followup_count", 0) or 0) + 1
 
-                # ── AI Quality Check: Critique email before sending ──
-                subject = email_data.get("subject", "Follow-up")
-                body = email_data.get("body", "")
-
-                log_event(f"🔍 AI Quality Check: Analyzing email for {company}...")
-                critique = critique_email(company, lead.get("industry", ""), body, subject)
-
-                overall_score = critique.get("overall_score", 0)
-                overall_passed = critique.get("overall_passed", False)
-
-                if not overall_passed:
-                    log_event(f"⚠️ Email score: {overall_score}/10 — Issues found. Attempting auto-fix...", "warning")
-                    critical_fixes = critique.get("critical_fixes_needed", [])
-                    improvements = critique.get("suggested_improvements", [])
-                    for fix in critical_fixes:
-                        log_event(f"  🔧 Critical: {fix}", "warning")
-                    for imp in improvements:
-                        log_event(f"  💡 Improve: {imp}", "info")
-
-                    fixed = fix_email_based_on_critique(
-                        company, contact, lead.get("industry", ""),
-                        body, critique, SENDER_NAME, SENDER_COMPANY
-                    )
-                    if fixed and "body" in fixed:
-                        body = fixed.get("body", body)
-                        subject = fixed.get("subject", subject)
-                        email_data["body"] = body
-                        email_data["subject"] = subject
-                        log_event(f"✅ Email improved! Re-checking...", "success")
-
-                        # Re-critique the fixed version
-                        critique2 = critique_email(company, lead.get("industry", ""), body, subject)
-                        if critique2.get("overall_passed", False):
-                            log_event(f"✅ Fixed email passed! Score: {critique2.get('overall_score', 0)}/10", "success")
+                # Email Approval Workflow: Show preview and wait for user decision
+                if require_approval:
+                    approved = wait_for_email_approval(email_data, company, contact)
+                    if not approved:
+                        # User denied - regenerate email
+                        log_event(f"🔄 Email denied for {company}. Regenerating...", "warning")
+                        
+                        # Regenerate with different approach
+                        if use_value_approach:
+                            email_data = generate_value_driven_email(
+                                company_name=company,
+                                contact_name=contact,
+                                industry=lead.get("industry", ""),
+                                sender_name=SENDER_NAME,
+                                sender_company=SENDER_COMPANY,
+                                sender_phone=SENDER_PHONE,
+                                sender_linkedin=SENDER_LINKEDIN
+                            )
                         else:
-                            log_event(f"⚠️ Fixed email still has issues. Sending original anyway.", "warning")
-                else:
-                    log_event(f"✅ Email passed quality check! Score: {overall_score}/10", "success")
+                            email_data = generate_email(
+                                groq_client,
+                                company_name=company,
+                                contact_name=contact,
+                                faults_and_solutions=faults,
+                                industry=lead.get("industry", ""),
+                                sender_name=SENDER_NAME,
+                                sender_company=SENDER_COMPANY,
+                                sender_phone=SENDER_PHONE,
+                                sender_linkedin=SENDER_LINKEDIN,
+                                research_data=research_data
+                            )
+                        
+                        # Show regenerated email for approval again
+                        approved = wait_for_email_approval(email_data, company, contact)
+                        if not approved:
+                            log_event(f"❌ Email denied again for {company}. Skipping...", "error")
+                            error_count += 1
+                            continue
+                    
+                    log_event(f"✅ Email approved for {company}. Sending now...", "success")
 
                 # Send Email
                 subject = email_data.get("subject", "Follow-up")

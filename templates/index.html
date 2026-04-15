@@ -403,7 +403,6 @@
                             <div style="flex:1;">
                                 <span class="stat-label" style="display:block; margin-bottom:0.5rem;">Approach</span>
                                 <select id="approachSelect" style="width:100%; padding:0.75rem 1rem; background:var(--glass-medium); border:1px solid var(--border); border-radius:1rem; color:var(--text); font-family:inherit;">
-                                    <option value="all">Standard (Faults-based)</option>
                                     <option value="value">Value-Driven (Positive)</option>
                                 </select>
                             </div>
@@ -533,7 +532,7 @@
 
         ws.onmessage = (event) => {
             const data = JSON.parse(event.data);
-            
+
             if (data.type === 'log') {
                 addLog(data.message, data.level);
             } else if (data.type === 'stats') {
@@ -555,6 +554,9 @@
             } else if (data.type === 'active_source') {
                 activeSource = { type: data.type, value: data.value };
                 highlightActiveSource();
+            } else if (data.type === 'email_preview') {
+                // Show email preview modal
+                showEmailPreview(data);
             }
         };
 
@@ -734,7 +736,83 @@
 
         function closeModal() { emailModal.style.display = 'none'; }
         window.onclick = (e) => { if (e.target == emailModal) closeModal(); }
+
+        // Email Approval Modal
+        function showEmailPreview(data) {
+            document.getElementById('previewCompany').innerText = data.company || 'Unknown Company';
+            document.getElementById('previewContact').innerText = data.contact || 'Unknown Contact';
+            document.getElementById('previewSubject').innerText = data.subject || '';
+            document.getElementById('previewBody').innerText = data.body || '';
+            emailPreviewModal.style.display = 'flex';
+            addLog(`📧 Email preview for ${data.company}. Please Accept or Deny.`, 'info');
+        }
+
+        function approveEmail() {
+            ws.send(JSON.stringify({ action: 'approve_email' }));
+            emailPreviewModal.style.display = 'none';
+            addLog('✅ Email approved and queued for sending.', 'success');
+        }
+
+        function denyEmail() {
+            ws.send(JSON.stringify({ action: 'deny_email' }));
+            emailPreviewModal.style.display = 'none';
+            addLog('🔄 Email denied. Regenerating...', 'warning');
+        }
+    </script>
+
+    <!-- Email Approval Modal -->
+    <div id="emailPreviewModal" class="modal">
+        <div class="modal-content preview-modal">
+            <div class="modal-header">
+                <h2>📧 Email Preview - <span id="previewCompany">Company</span></h2>
+                <span class="close" onclick="closeEmailPreview()">&times;</span>
+            </div>
+            <div class="preview-details">
+                <div class="preview-field">
+                    <label>Company:</label>
+                    <span id="previewCompany">-</span>
+                </div>
+                <div class="preview-field">
+                    <label>Contact:</label>
+                    <span id="previewContact">-</span>
+                </div>
+                <div class="preview-field">
+                    <label>Subject:</label>
+                    <span id="previewSubject">-</span>
+                </div>
+                <div class="preview-field full-width">
+                    <label>Email Body:</label>
+                    <div id="previewBody" class="preview-email-body"></div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-approve" onclick="approveEmail()">✅ Accept</button>
+                <button class="btn-deny" onclick="denyEmail()">🔄 Deny</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); }
+        .modal-content.preview-modal { width: 70%; max-width: 800px; background: var(--glass); border: 1px solid var(--border); border-radius: 12px; margin: 5% auto; padding: 2rem; box-shadow: var(--card-shadow); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-header h2 { font-size: 1.4rem; background: linear-gradient(135deg, #fff 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .close { color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: #fff; }
+        .preview-details { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+        .preview-field { display: flex; flex-direction: column; gap: 0.5rem; }
+        .preview-field label { font-weight: 600; color: var(--accent); font-size: 0.9rem; }
+        .preview-field.full-width { grid-column: 1 / -1; }
+        .preview-email-body { background: var(--glass-medium); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; white-space: pre-wrap; font-family: monospace; font-size: 0.85rem; max-height: 300px; overflow-y: auto; line-height: 1.6; }
+        .modal-actions { display: flex; gap: 1rem; justify-content: flex-end; }
+        .btn-approve { padding: 0.8rem 2rem; background: var(--success); border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer; font-size: 1rem; transition: all 0.2s; }
+        .btn-approve:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(0, 255, 136, 0.5); }
+        .btn-deny { padding: 0.8rem 2rem; background: var(--error); border: none; border-radius: 8px; color: #fff; font-weight: 600; cursor: pointer; font-size: 1rem; transition: all 0.2s; }
+        .btn-deny:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255, 51, 102, 0.5); }
+    </style>
+
+    <script>
+        function closeEmailPreview() { document.getElementById('emailPreviewModal').style.display = 'none'; }
     </script>
 </body>
 </html>
-tml>

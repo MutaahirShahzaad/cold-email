@@ -1,6 +1,6 @@
 """
 AI Handler Module - Professional Cold Email Edition
-Uses Groq API (Llama3-70b) to generate AI automation use cases and personalized cold emails.
+Uses Gemini 2.0 Flash for research + Groq (Llama3-70b) for email writing.
 Enforces strict JSON output, human-like tone, and verified data only.
 
 KEY FIXES APPLIED:
@@ -19,6 +19,14 @@ KEY FIXES APPLIED:
 13. All banned phrases caught including "cutting-edge", "assisted a leading"
 14. "noticed that" pattern fully removed
 15. Newline-based sentence splitting for better banned phrase removal
+16. Gemini 2.0 Flash integration for fast, accurate company research
+17. UPDATED: Research now focuses on services/products (not strengths)
+18. UPDATED: Returns 10 AI use cases (not 2)
+19. UPDATED: Gender detection for Mr./Ms. salutations
+20. UPDATED: Trigger-based openers (news, awards, hiring)
+21. UPDATED: 30+ industry pain point library
+22. UPDATED: 60-70 word limit (not 120)
+23. UPDATED: 8-9 lines target
 """
 
 import json
@@ -32,8 +40,12 @@ from fpdf import FPDF
 
 logger = logging.getLogger(__name__)
 
+# Groq (Llama) config
 PRIMARY_MODEL = "llama-3.3-70b-versatile"
 FALLBACK_MODEL = "llama-3.1-8b-instant"
+
+# Gemini 2.0 Flash config
+GEMINI_MODEL = "gemini-2.0-flash"
 
 PREMIUM_KEYWORDS = [
     "jewelry", "jewellery", "luxury", "watches", "hotel",
@@ -42,12 +54,943 @@ PREMIUM_KEYWORDS = [
 ]
 
 
+# ============================================================
+# TOP 10 AI INNOVATIONS BY INDUSTRY (MANDATORY FOR EMAILS)
+# ============================================================
+
+TOP_10_AI_INNOVATIONS = {
+    "healthcare": [
+        "AI patient scheduling and reminders",
+        "Automated clinical documentation",
+        "Medical image analysis",
+        "Drug interaction and prescription",
+        "Predictive diagnostics and triage",
+        "AI patient follow-up system",
+        "Hospital resource optimization",
+        "AI-powered telemedicine platform",
+        "Patient feedback sentiment",
+        "Medical billing and claims automation"
+    ],
+    "jewelry": [
+        "Multi-store inventory sync",
+        "Customer recommendation engine",
+        "Visual search and virtual try-on",
+        "Seasonal demand forecasting",
+        "Automated reordering system",
+        "Customer purchase history",
+        "Price optimization",
+        "Custom design suggestion",
+        "Fraud detection for high-value items",
+        "Social media trend analysis"
+    ],
+    "jewellery": [
+        "Multi-store inventory sync",
+        "Customer recommendation engine",
+        "Visual search and virtual try-on",
+        "Seasonal demand forecasting",
+        "Automated reordering system",
+        "Customer purchase history",
+        "Price optimization",
+        "Custom design suggestion",
+        "Fraud detection for high-value items",
+        "Social media trend analysis"
+    ],
+    "textile": [
+        "Fabric defect detection",
+        "Production line optimization",
+        "Predictive machinery maintenance",
+        "Supply chain coordination",
+        "Quality control automation",
+        "Material utilization optimization",
+        "Energy consumption monitoring",
+        "Worker safety monitoring",
+        "Demand forecasting and planning",
+        "Automated color matching"
+    ],
+    "manufacturing": [
+        "Production line bottleneck detection",
+        "Predictive equipment maintenance",
+        "Automated quality control systems",
+        "Supply chain optimization",
+        "Energy consumption monitoring",
+        "Worker safety compliance",
+        "Demand forecasting and planning",
+        "Inventory management automation",
+        "Production scheduling optimization",
+        "Resource allocation"
+    ],
+    "steel": [
+        "Molten metal temperature control",
+        "Automated quality inspection systems",
+        "Predictive furnace maintenance",
+        "Steel composition analysis",
+        "Rolling mill optimization",
+        "Energy consumption monitoring",
+        "Defect detection and classification",
+        "Production scheduling optimization",
+        "Supply chain coordination",
+        "Safety compliance monitoring"
+    ],
+    "sports": [
+        "Sports equipment quality testing",
+        "Athletic performance tracking systems",
+        "Equipment design optimization",
+        "Supply chain coordination for sports goods",
+        "Customer preference analysis for sports gear",
+        "Inventory management for seasonal sports items",
+        "Automated product customization",
+        "Demand forecasting for sports equipment",
+        "Material optimization for gear manufacturing",
+        "E-commerce integration for sports retail"
+    ],
+    "education": [
+        "Student performance tracking",
+        "Automated grading and feedback",
+        "Parent communication",
+        "Smart attendance tracking",
+        "Personalized learning paths",
+        "AI tutoring assistant",
+        "Curriculum optimization",
+        "Enrollment prediction system",
+        "Student behavior analysis",
+        "Resource scheduling automation"
+    ],
+    "real estate": [
+        "Property valuation",
+        "Lead scoring and prioritization",
+        "Virtual tour and staging",
+        "Market trend prediction",
+        "Automated client follow-up",
+        "Property recommendation engine",
+        "Document processing",
+        "Neighborhood analysis",
+        "Investment ROI prediction",
+        "Chatbot property assistant"
+    ],
+    "banking": [
+        "Credit risk assessment",
+        "Fraud detection and prevention",
+        "KYC document automation",
+        "Chatbot banking assistant",
+        "Investment advisory",
+        "Loan processing automation",
+        "Customer churn prediction",
+        "Regulatory compliance",
+        "Transaction categorization",
+        "Personalized financial planning"
+    ],
+    "finance": [
+        "Credit risk assessment",
+        "Fraud detection and prevention",
+        "KYC document automation",
+        "Chatbot banking assistant",
+        "Investment advisory",
+        "Loan processing automation",
+        "Customer churn prediction",
+        "Regulatory compliance",
+        "Transaction categorization",
+        "Personalized financial planning"
+    ],
+    "logistics": [
+        "Route optimization",
+        "Delivery time prediction",
+        "Fleet maintenance prediction",
+        "Warehouse automation",
+        "Demand forecasting system",
+        "Load optimization",
+        "Driver behavior monitoring",
+        "Real-time tracking dashboard",
+        "Returns processing automation",
+        "Fuel consumption optimization"
+    ],
+    "food": [
+        "Quality control inspection",
+        "Recipe optimization system",
+        "Supply chain coordination",
+        "Demand prediction and planning",
+        "Food safety monitoring",
+        "Shelf life prediction",
+        "Menu optimization",
+        "Customer preference analysis",
+        "Waste reduction",
+        "Automated ordering system"
+    ],
+    "restaurant": [
+        "Quality control inspection",
+        "Recipe optimization system",
+        "Supply chain coordination",
+        "Demand prediction and planning",
+        "Food safety monitoring",
+        "Shelf life prediction",
+        "Menu optimization",
+        "Customer preference analysis",
+        "Waste reduction",
+        "Automated ordering system"
+    ],
+    "hospitality": [
+        "Guest preference tracking",
+        "Dynamic pricing optimization",
+        "Automated check-in system",
+        "Review sentiment analysis",
+        "Staff scheduling optimization",
+        "Room service prediction",
+        "Booking cancellation prediction",
+        "Personalized experience",
+        "Maintenance scheduling",
+        "Revenue management"
+    ],
+    "hotel": [
+        "Guest preference tracking",
+        "Dynamic pricing optimization",
+        "Automated check-in system",
+        "Review sentiment analysis",
+        "Staff scheduling optimization",
+        "Room service prediction",
+        "Booking cancellation prediction",
+        "Personalized experience",
+        "Maintenance scheduling",
+        "Revenue management"
+    ],
+    "legal": [
+        "Contract analysis",
+        "Legal research automation",
+        "Document review",
+        "Case outcome prediction",
+        "Client intake automation",
+        "Billing time tracking",
+        "Compliance monitoring",
+        "Deposition summarization",
+        "Precedent search",
+        "Conflict of interest detection"
+    ],
+    "law": [
+        "Contract analysis",
+        "Legal research automation",
+        "Document review",
+        "Case outcome prediction",
+        "Client intake automation",
+        "Billing time tracking",
+        "Compliance monitoring",
+        "Deposition summarization",
+        "Precedent search",
+        "Conflict of interest detection"
+    ],
+    "construction": [
+        "Project timeline optimization",
+        "Material cost estimation",
+        "Safety compliance monitoring",
+        "Resource allocation",
+        "Equipment maintenance prediction",
+        "Weather risk assessment",
+        "Automated progress tracking",
+        "Quality inspection automation",
+        "Subcontractor coordination",
+        "Budget overrun prediction"
+    ],
+    "pharmaceutical": [
+        "Regulatory approval automation",
+        "Supply chain coordination",
+        "Clinical trial management",
+        "Drug interaction analysis",
+        "Quality control automation",
+        "Demand forecasting system",
+        "Inventory optimization",
+        "Research documentation",
+        "Compliance monitoring system",
+        "Patient recruitment"
+    ],
+    "automotive": [
+        "Service booking optimization",
+        "Parts inventory management",
+        "Customer follow-up automation",
+        "Predictive maintenance",
+        "Diagnostic assistance",
+        "Appointment scheduling",
+        "Warranty claims processing",
+        "Customer satisfaction analysis",
+        "Supply chain optimization",
+        "Quality control automation"
+    ],
+    "insurance": [
+        "Claims processing automation",
+        "Risk assessment accuracy",
+        "Policy renewal reminders",
+        "Fraud detection system",
+        "Customer segmentation",
+        "Premium calculation",
+        "Document processing automation",
+        "Customer service chatbot",
+        "Underwriting optimization",
+        "Compliance monitoring"
+    ],
+    "it": [
+        "Project scope tracking",
+        "Client communication optimization",
+        "Resource allocation",
+        "Code review automation",
+        "Bug prediction and prevention",
+        "Deployment scheduling",
+        "Performance monitoring",
+        "Ticket prioritization",
+        "Knowledge management",
+        "Security threat detection"
+    ],
+    "agriculture": [
+        "Crop yield prediction",
+        "Supply chain coordination",
+        "Weather risk management",
+        "Irrigation optimization",
+        "Pest detection and prevention",
+        "Soil analysis automation",
+        "Harvest timing optimization",
+        "Equipment maintenance prediction",
+        "Market price forecasting",
+        "Resource allocation optimization"
+    ],
+    "retail": [
+        "Product recommendation",
+        "Cart abandonment prediction",
+        "Dynamic pricing engine",
+        "Visual search",
+        "Inventory optimization",
+        "Customer segmentation",
+        "Review analysis",
+        "Chatbot customer support",
+        "Return fraud detection",
+        "Personalized marketing"
+    ],
+    "telecom": [
+        "Customer churn prediction",
+        "Network outage response",
+        "Billing dispute resolution",
+        "Usage pattern analysis",
+        "Predictive maintenance",
+        "Customer service automation",
+        "Network optimization",
+        "Fraud detection system",
+        "Service recommendation",
+        "Quality of service monitoring"
+    ],
+    "export": [
+        "Customs clearance automation",
+        "Currency fluctuation prediction",
+        "Shipping documentation",
+        "Trade compliance checking",
+        "Supply chain coordination",
+        "Demand forecasting system",
+        "Route optimization",
+        "Risk assessment automation",
+        "Partner communication",
+        "Inventory management"
+    ],
+    "import": [
+        "Customs clearance automation",
+        "Currency fluctuation prediction",
+        "Shipping documentation",
+        "Trade compliance checking",
+        "Supply chain coordination",
+        "Demand forecasting system",
+        "Route optimization",
+        "Risk assessment automation",
+        "Partner communication",
+        "Inventory management"
+    ],
+    "wholesale": [
+        "Order processing automation",
+        "Warehouse space optimization",
+        "Supplier relationship management",
+        "Demand forecasting system",
+        "Inventory optimization",
+        "Route planning",
+        "Price optimization",
+        "Customer segmentation",
+        "Payment processing automation",
+        "Quality control automation"
+    ],
+    "consulting": [
+        "Knowledge management",
+        "Client project tracking",
+        "Proposal generation automation",
+        "Resource allocation",
+        "Time tracking optimization",
+        "Billing automation",
+        "Client communication",
+        "Research assistance",
+        "Presentation generation",
+        "Performance analytics"
+    ],
+    "fitness": [
+        "Member retention prediction",
+        "Class scheduling optimization",
+        "Equipment maintenance tracking",
+        "Personalized workout generation",
+        "Nutrition planning",
+        "Progress tracking automation",
+        "Customer engagement",
+        "Staff scheduling optimization",
+        "Facility usage analysis",
+        "Payment reminder automation"
+    ],
+    "event": [
+        "Vendor coordination automation",
+        "Booking conflict detection",
+        "Budget overrun prediction",
+        "Attendee engagement tracking",
+        "Venue optimization",
+        "Scheduling automation",
+        "Customer communication",
+        "Resource allocation",
+        "Risk assessment automation",
+        "Feedback analysis"
+    ],
+    "printing": [
+        "Print quality inspection",
+        "Order customization automation",
+        "Material cost optimization",
+        "Production scheduling",
+        "Inventory management",
+        "Customer communication",
+        "Equipment maintenance prediction",
+        "Color matching automation",
+        "Waste reduction",
+        "Order prioritization"
+    ],
+    "furniture": [
+        "Custom order management",
+        "Installation scheduling",
+        "Design consultation automation",
+        "Inventory optimization",
+        "Material cost estimation",
+        "Production planning",
+        "Customer communication",
+        "Quality control automation",
+        "Delivery route optimization",
+        "Supplier coordination"
+    ],
+    "security": [
+        "Guard scheduling optimization",
+        "Incident reporting automation",
+        "Access control management",
+        "Patrol route optimization",
+        "Risk assessment automation",
+        "Surveillance analysis",
+        "Emergency response prediction",
+        "Staff allocation optimization",
+        "Compliance monitoring",
+        "Communication coordination"
+    ],
+    "media": [
+        "Content distribution optimization",
+        "Audience engagement tracking",
+        "Ad revenue maximization",
+        "Content recommendation",
+        "Trend analysis automation",
+        "Publishing schedule optimization",
+        "Customer segmentation",
+        "Performance analytics",
+        "Editorial planning",
+        "Monetization optimization"
+    ],
+    "marketing": [
+        "Campaign performance tracking",
+        "Client reporting automation",
+        "Creative asset management",
+        "Audience targeting optimization",
+        "Budget allocation",
+        "Content generation assistance",
+        "A/B testing automation",
+        "Customer journey analysis",
+        "ROI prediction",
+        "Competitor monitoring"
+    ],
+    "nonprofit": [
+        "Donor retention prediction",
+        "Grant application automation",
+        "Volunteer coordination",
+        "Fundraising optimization",
+        "Impact measurement automation",
+        "Communication personalization",
+        "Event planning assistance",
+        "Resource allocation",
+        "Compliance monitoring",
+        "Donor engagement tracking"
+    ],
+    "government": [
+        "Public service response optimization",
+        "Document processing automation",
+        "Citizen complaint resolution",
+        "Resource allocation optimization",
+        "Compliance monitoring",
+        "Service demand prediction",
+        "Staff scheduling optimization",
+        "Budget analysis automation",
+        "Performance tracking",
+        "Communication coordination"
+    ]
+}
+
+
+def get_ai_innovations_for_industry(industry: str, count: int = 3) -> List[str]:
+    """
+    Get top AI innovations for a given industry.
+    Returns list of AI innovation strings.
+    """
+    industry_lower = industry.lower()
+
+    # Find matching industry
+    for key, innovations in TOP_10_AI_INNOVATIONS.items():
+        if key in industry_lower:
+            return innovations[:count]
+
+    # Default AI innovations for unknown industries
+    return [
+        "Automated workflow optimization",
+        "Smart data analytics and reporting",
+        "Predictive maintenance systems"
+    ][:count]
+
+
 def get_groq_client(api_key: str) -> Groq:
     return Groq(api_key=api_key)
 
 
+def get_gemini_client(api_key: str):
+    """Initialize Google Gemini client."""
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=api_key)
+        return genai
+    except ImportError:
+        logger.error("google-generativeai not installed. Run: pip install google-generativeai")
+        return None
+
+
 def _is_premium_brand(industry: str) -> bool:
     return any(word in industry.lower() for word in PREMIUM_KEYWORDS)
+
+
+# ============================================================
+# GENDER DETECTION - Auto Mr./Ms. Salutation
+# ============================================================
+
+FEMALE_NAMES = {
+    "ayesha", "fatima", "sara", "sarah", "maryam", "zainab", "hina", "nadia",
+    "sana", "amina", "kiran", "mehwish", "rabia", "shabana", "tabassum",
+    "roshni", "nida", "asia", "maham", "kinza", "eman", "dua", "hira",
+    "mary", "jane", "alice", "susan", "jennifer", "linda", "patricia",
+    "barbara", "elizabeth", "jessica", "sarah", "karen", "emma", "olivia",
+    "sophia", "isabella", "mia", "charlotte", "amelia", "harper", "evelyn",
+    "abigail", "emily", "ella", "scarlett", "grace", "lily", "chloe",
+    "victoria", "riley", "aria", "elena", "camila", "luna", "penelope",
+    "layla", "nora", "mila", "leah", "hazel", "violet", "aurora",
+    "savannah", "audrey", "brooklyn", "bella", "paisley", "claire", "skylar",
+    "lucy", "anna", "caroline", "allison", "gabriel", "madeline", "stella",
+    "ruby", "alice", "julie", "samantha", "rebecca", "stephanie", "catherine",
+    "christine", "deborah", "rachel", "carolyn", "janet", "maria", "heather",
+    "diane", "virginia", "kathleen", "pamela", "martha", "debra", "amanda",
+    "sophia", "marie", "diana", "brittany", "natalie", "isabella", "charlotte",
+    "rose", "ava", "mia", "isla", "eva", "lily", "elena", "gabriella",
+    "vanessa", "jesse", "ana", "julia", "valentina", "alexa", "ariana",
+    "arianna", "camille", "daniela", "emilia", "gloria", "hannah", "joanna",
+    "katherine", "lauren", "maya", "melissa", "michelle", "monica", "mya",
+    "nicole", "paige", "sophie", "taylor", "trinity", "willow", "zoe",
+    # Common Pakistani female names
+    "kubra", "zahra", "madiha", " Bushra", "naila", "samina", "yasmin",
+    "shazia", "farah", "nargis", "parveen", "roshni", "seema", "tahira",
+    "humaira", "kashaf", "mehreen", "nadia", "saba", "umbreen", "zoya",
+    "aniaa", "inaya", "javeria", "kiran", "mahnoor", "nimra", "sana",
+    "ayesha", "fatima", "zahra", "zainab", "huma", "fouzia", "shamim",
+    "naseem", "fiza", "sahar", "seher", "tooba", "yusra", "mishal"
+}
+
+
+def detect_gender(contact_name: str) -> str:
+    """
+    Detect gender from contact name and return appropriate salutation.
+    Returns: 'Mr.', 'Ms.', or '' (empty for unknown)
+    """
+    if not contact_name or contact_name.strip() == "":
+        return ""
+
+    name_parts = contact_name.strip().split()
+    first_name = name_parts[0].lower()
+    last_name = name_parts[-1] if len(name_parts) > 1 else first_name
+
+    # Check if first name is in female names list
+    if first_name in FEMALE_NAMES:
+        return "Ms."
+
+    # Default to Mr. for recognized male names or unknown
+    # Common male name indicators
+    male_indicators = ["mr", "mr.", "mister", "sir", "md", "mr "]
+    if any(indicator in contact_name.lower() for indicator in male_indicators):
+        return "Mr."
+
+    # Pakistani male name indicators
+    pakistani_male = ["mr", "muhammad", "ahmed", "ali", "hassan", "hussain", "usman",
+                      "osman", "khan", "malik", "raja", "shaikh", "syed", "shah"]
+    if any(indicator in contact_name.lower() for indicator in pakistani_male):
+        return "Mr."
+
+    # Default: If not clearly female, assume Mr. (common in business context)
+    # This is a fallback - better to have explicit gender in data
+    return "Mr."
+
+
+def get_salutation(contact_name: str, industry: str = "") -> str:
+    """
+    Generate appropriate salutation — ALWAYS uses "Dear Mr. [Name]," format.
+    Returns: "Dear Mr. [Last Name],"
+    """
+    if not contact_name or contact_name.strip() == "":
+        return "Dear Mr. There,"
+
+    name_parts = contact_name.strip().split()
+
+    # Always use "Mr." — per specification requirement
+    if len(name_parts) > 1:
+        last_name = name_parts[-1]
+        return f"Dear Mr. {last_name},"
+    else:
+        # Only first name available
+        return f"Dear Mr. {name_parts[0]},"
+
+
+# ============================================================
+# TRIGGER-BASED OPENERS - Recent Events Detection
+# ============================================================
+
+TRIGGER_OPENERS = {
+    "recent_news": [
+        "Saw the news about your recent expansion — impressive growth.",
+        "Noticed the coverage of your new branch opening — congratulations.",
+        "Read about your latest milestone — solid progress for the area.",
+    ],
+    "award_certification": [
+        "Congratulations on the recent industry recognition — well deserved.",
+        "Saw your certification announcement — impressive achievement.",
+        "Noticed the award mention — your team's work is clearly paying off.",
+    ],
+    "job_posting_hiring": [
+        "Noticed you're expanding the team — growth phase, I see.",
+        "Saw the new job postings — looks like you're scaling up operations.",
+        "Looks like you're adding to the staff — busy times ahead.",
+    ],
+    "product_launch": [
+        "The new product line looks interesting — solid move for the market.",
+        "Saw the new service announcement — timely addition given demand.",
+        "Noticed the recent launch — aligns well with where the industry is heading.",
+    ],
+    "anniversary_milestone": [
+        "Years in business — that's a strong track record to build on.",
+        "Noticed the anniversary mention — longevity speaks for itself.",
+        "Milestone achievement — consistent performance over time.",
+    ],
+    "industry_event": [
+        "Your presence at the recent trade show was notable — good visibility.",
+        "Saw your team at the industry event — strong market presence.",
+        "Noticed your participation in the conference — active engagement.",
+    ],
+    "leadership_change": [
+        "Welcome to the new management direction — exciting phase ahead.",
+        "Noticed the leadership announcement — fresh perspective helps.",
+        "New team direction — timing aligns well with industry shifts.",
+    ],
+    "location_expansion": [
+        "The new location adds to an already strong portfolio.",
+        "Saw the expansion announcement — strategic growth move.",
+        "Additional location means broader reach — smart scaling.",
+    ],
+}
+
+
+def generate_trigger_opener(trigger_type: str = None) -> str:
+    """
+    Generate a trigger-based email opener.
+    trigger_type: One of the keys in TRIGGER_OPENERS or None for random
+    Returns: A personalized opening sentence
+    """
+    import random
+
+    if trigger_type and trigger_type in TRIGGER_OPENERS:
+        options = TRIGGER_OPENERS[trigger_type]
+    else:
+        # Pick random trigger type
+        all_triggers = list(TRIGGER_OPENERS.values())
+        options = random.choice(all_triggers)
+
+    return random.choice(options)
+
+
+# ============================================================
+# 30+ INDUSTRY PAIN POINT LIBRARY
+# ============================================================
+
+INDUSTRY_PAIN_POINTS = {
+    "healthcare": [
+        "Patient no-shows & scheduling gaps",
+        "Manual record-keeping overload",
+        "Insurance claim processing delays",
+    ],
+    "jewelry": [
+        "Multi-location inventory discrepancies",
+        "High-value item security concerns",
+        "Seasonal demand forecasting gaps",
+    ],
+    "jewellery": [
+        "Multi-location inventory discrepancies",
+        "High-value item security concerns",
+        "Seasonal demand forecasting gaps",
+    ],
+    "textile": [
+        "Fabric waste & quality inconsistency",
+        "Order fulfillment delays",
+        "Machine downtime prediction",
+    ],
+    "manufacturing": [
+        "Production line bottlenecks",
+        "Quality control consistency gaps",
+        "Supply chain visibility issues",
+    ],
+    "education": [
+        "Student enrollment drop-offs",
+        "Parent communication bottlenecks",
+        "Manual grading time consumption",
+    ],
+    "real estate": [
+        "Lead follow-up inconsistency",
+        "Property listing management overhead",
+        "Market pricing uncertainty",
+    ],
+    "banking": [
+        "Customer onboarding friction",
+        "Regulatory compliance overhead",
+        "Fraud detection response time",
+    ],
+    "finance": [
+        "Customer onboarding friction",
+        "Regulatory compliance overhead",
+        "Fraud detection response time",
+    ],
+    "logistics": [
+        "Route inefficiency & fuel costs",
+        "Delivery time window misses",
+        "Fleet maintenance surprise costs",
+    ],
+    "food": [
+        "Food waste & inventory spoilage",
+        "Staff scheduling during peak hours",
+        "Customer review management",
+    ],
+    "restaurant": [
+        "Food waste & inventory spoilage",
+        "Staff scheduling during peak hours",
+        "Customer review management",
+    ],
+    "hospitality": [
+        "Booking cancellation losses",
+        "Guest complaint resolution delays",
+        "Seasonal staff management",
+    ],
+    "hotel": [
+        "Booking cancellation losses",
+        "Guest complaint resolution delays",
+        "Seasonal staff management",
+    ],
+    "legal": [
+        "Case research time consumption",
+        "Client billing accuracy",
+        "Document review bottlenecks",
+    ],
+    "law": [
+        "Case research time consumption",
+        "Client billing accuracy",
+        "Document review bottlenecks",
+    ],
+    "construction": [
+        "Project timeline overruns",
+        "Material cost estimation errors",
+        "Safety compliance tracking",
+    ],
+    "pharma": [
+        "Regulatory approval delays",
+        "Supply chain coordination gaps",
+        "Clinical trial management",
+    ],
+    "automotive": [
+        "Service booking inefficiencies",
+        "Parts inventory management",
+        "Customer follow-up automation",
+    ],
+    "insurance": [
+        "Claims processing backlog",
+        "Risk assessment accuracy",
+        "Policy renewal reminders",
+    ],
+    "it": [
+        "Project scope creep",
+        "Client communication gaps",
+        "Resource allocation optimization",
+    ],
+    "agriculture": [
+        "Crop yield prediction gaps",
+        "Supply chain coordination",
+        "Weather-related risk management",
+    ],
+    "telecom": [
+        "Customer churn prediction",
+        "Network outage response",
+        "Billing dispute resolution",
+    ],
+    "retail": [
+        "Stock-out occurrences",
+        "Customer loyalty program management",
+        "Multi-channel sales coordination",
+    ],
+    "wholesale": [
+        "Order processing delays",
+        "Warehouse space optimization",
+        "Supplier relationship management",
+    ],
+    "consulting": [
+        "Knowledge management gaps",
+        "Client project tracking",
+        "Proposal generation time",
+    ],
+    "export": [
+        "Customs clearance delays",
+        "Currency fluctuation impact",
+        "Shipping documentation",
+    ],
+    "import": [
+        "Customs clearance delays",
+        "Currency fluctuation impact",
+        "Shipping documentation",
+    ],
+    "security": [
+        "Guard scheduling optimization",
+        "Incident reporting delays",
+        "Access control management",
+    ],
+    "fitness": [
+        "Member retention & engagement",
+        "Class scheduling optimization",
+        "Equipment maintenance tracking",
+    ],
+    "printing": [
+        "Print quality inconsistency",
+        "Order customization overhead",
+        "Material cost management",
+    ],
+    "furniture": [
+        "Custom order management",
+        "Installation scheduling",
+        "Design consultation tracking",
+    ],
+    "event": [
+        "Vendor coordination gaps",
+        "Booking double-checks",
+        "Budget overrun tracking",
+    ],
+    "media": [
+        "Content distribution optimization",
+        "Audience engagement tracking",
+        "Ad revenue maximization",
+    ],
+    "marketing": [
+        "Campaign performance tracking",
+        "Client reporting automation",
+        "Creative asset management",
+    ],
+    "nonprofit": [
+        "Donor retention & engagement",
+        "Grant application management",
+        "Volunteer coordination",
+    ],
+    "government": [
+        "Public service response time",
+        "Document processing backlog",
+        "Citizen complaint resolution",
+    ],
+}
+
+
+def get_industry_pain_points(industry: str, count: int = 3) -> List[str]:
+    """
+    Get relevant pain points for a given industry.
+    Returns list of pain point strings
+    """
+    industry_lower = industry.lower()
+
+    # Find matching industry
+    for key, pain_points in INDUSTRY_PAIN_POINTS.items():
+        if key in industry_lower:
+            return pain_points[:count]
+
+    # Default pain points for unknown industries
+    return [
+        "Manual data entry and workflow processes causing delays",
+        "Document management and tracking overhead",
+        "Customer follow-up automation gaps",
+    ][:count]
+
+
+# ============================================================
+# END OF NEW FUNCTIONS
+# ============================================================
+
+
+def gemini_research(company_name: str, industry: str = "") -> Dict:
+    """
+    Use Gemini 2.0 Flash to extract verified company research data.
+    Returns structured JSON with company services, products, and 10 AI use cases.
+    """
+    genai = get_gemini_client(os.getenv("GEMINI_API_KEY", ""))
+    if genai is None:
+        logger.warning("Gemini not available — returning empty research")
+        return {}
+
+    prompt = f"""Research {company_name} in the {industry or "manufacturing"} industry.
+
+Find the company's services and products. Then, suggest 10 AI use-cases relevant to their industry and business type. Do NOT use generic words like 'Business' or 'Quality'. Output in JSON.
+
+Respond ONLY with valid JSON — no preamble:
+{{
+  "company_name": "{company_name}",
+  "industry": "{industry or "unknown"}",
+  "services": "List of services the company provides — e.g. ['Custom jewelry design', 'Gold exchange', 'Jewelry repair']",
+  "products": "List of products the company offers — e.g. ['Gold jewelry', 'Diamond rings', 'Platinum necklaces']",
+  "ai_use_case_1": "First practical AI use-case for their industry",
+  "ai_use_case_2": "Second practical AI use-case for their industry",
+  "ai_use_case_3": "Third practical AI use-case for their industry",
+  "ai_use_case_4": "Fourth practical AI use-case for their industry",
+  "ai_use_case_5": "Fifth practical AI use-case for their industry",
+  "ai_use_case_6": "Sixth practical AI use-case for their industry",
+  "ai_use_case_7": "Seventh practical AI use-case for their industry",
+  "ai_use_case_8": "Eighth practical AI use-case for their industry",
+  "ai_use_case_9": "Ninth practical AI use-case for their industry",
+  "ai_use_case_10": "Tenth practical AI use-case for their industry",
+  "key_fact": "One sentence combining company services + a relevant AI opportunity"
+}}"""
+
+    try:
+        model = genai.GenerativeModel(GEMINI_MODEL)
+        response = model.generate_content(prompt)
+        text = response.text.strip()
+
+        # Clean markdown fences if present
+        if text.startswith("```"):
+            text = text.split("\n", 1)[-1]
+            if text.endswith("```"):
+                text = text.rsplit("\n", 1)[0]
+            text = text.strip()
+
+        data = json.loads(text)
+        logger.info(f"Gemini research successful for {company_name}")
+        return data
+    except Exception as e:
+        logger.error(f"Gemini research failed for {company_name}: {e}")
+        return {}
 
 
 EMAIL_WRITING_RULES = """
@@ -77,7 +1020,7 @@ RULE 3 ⛔ THESE PHRASES ARE 100% BANNED — NEVER WRITE THEM
 ❌ "efficiency gains" / "improve efficiency"
 ❌ "cutting-edge" / "state-of-the-art"
 ❌ "innovative solutions" / "industry leader"
-❌ "leveraging AI"
+❌ "leveraging"
 ❌ "As a leading Retail" (wrong grammar — missing noun)
 ❌ "As a leading Healthcare" (wrong grammar — missing noun)
 ❌ "As a leading Manufacturing" (wrong grammar — missing noun)
@@ -122,12 +1065,13 @@ Schools/Universities → "students" (NEVER "clients")
 Retail stores → "customers" or "shoppers"
 B2B companies → "clients" or "businesses"
 
-RULE 8 ⛔ DETAILED BUT FOCUSED — 8-12 LINES
+RULE 8 ⛔ SHORT & FOCUSED — 8-9 LINES
 - Include verified facts about the company
-- Explain the specific problem and its business impact
+- Explain the specific opportunity and its business impact
 - Provide a case study with measurable results
 - End with clear CTA
-- Target 150-200 words for professional B2B email
+- Target 60-70 words for professional B2B email
+- Maximum 8-9 lines of content
 
 RULE 9 ⛔ HUMAN OPENING — NOT CORPORATE ROBOT LANGUAGE
 ❌ WRONG: "I've been deeply impressed by your world-class facilities"
@@ -276,182 +1220,407 @@ def _normalize_faults(raw_list: List[Dict], default_industry: str) -> List[Dict]
 def generate_email(client: Groq, company_name: str, contact_name: str, faults_and_solutions: List[Dict],
                    industry: str = "", sender_name: str = "", sender_company: str = "Solhud",
                    sender_phone: str = "", sender_linkedin: str = "https://www.linkedin.com/company/solhud",
-                   research_data: str = "") -> Dict:
-
+                   research_data: str = "", gemini_data: Dict = None) -> Dict:
+    """
+    Generate a short, specific cold email using Gemini research + Groq writing.
+    Follows the exact Sigma Motors style pattern.
+    """
     contact_name = contact_name.strip().title()
-    fault_1 = faults_and_solutions[0].get("fault", "manual workflow issues") if faults_and_solutions else "manual workflow issues"
-    industry_label = faults_and_solutions[0].get("industry", industry) if faults_and_solutions else (industry or "business")
-    is_premium = _is_premium_brand(industry_label)
-    safe_research = research_data[:5000]
 
-    # Step 1: Extract verified company facts only
-    extraction_prompt = f"""Extract ONLY verified facts from research about {company_name}.
-DO NOT invent anything. If a field is not in research, return empty string "".
-NEVER extract establishment dates or founding years — return empty string for those.
-For location: extract ONLY the country name (e.g. "Pakistan", "United Arab Emirates"). Never extract city names.
+    # 1. CRITICAL: Detect ACTUAL industry from company name + research data — NEVER trust input blindly
+    # Agar industry "Business" ya "Manufacturing" hai, to research data se real industry nikalen
+    # We ALWAYS check company name and research data FIRST to get the real industry
+    company_name_lower = company_name.lower()
+    research_lower = (research_data or "").lower()
+    gemini_lower = ""
+    if gemini_data and isinstance(gemini_data, dict):
+        gemini_ind = gemini_data.get("industry", "")
+        if gemini_ind:
+            gemini_lower = gemini_ind.lower()
 
-RESEARCH:
-{safe_research}
+    # STEP 1: Check company name keywords FIRST (most reliable signal)
+    industry_label = ""
+    if any(w in company_name_lower for w in ["steel", "steels", "iron", "metal", "rebar", "rolling mill"]):
+        industry_label = "Steel"
+    elif any(w in company_name_lower for w in ["textile", "garment", "leather", "apparel", "fashion"]):
+        industry_label = "Textile"
+    elif any(w in company_name_lower for w in ["sports", "athletic", "boxing", "martial arts", "fitness", "gym equipment", "promotional"]):
+        industry_label = "Sports"
+    elif any(w in company_name_lower for w in ["hospital", "clinic", "healthcare", "medical", "dental"]):
+        industry_label = "Healthcare"
+    elif any(w in company_name_lower for w in ["school", "college", "university", "academy", "education"]):
+        industry_label = "Education"
+    elif any(w in company_name_lower for w in ["bank", "finance", "investment", "capital"]):
+        industry_label = "Banking"
+    elif any(w in company_name_lower for w in ["jewel", "jewellery", "luxury", "watches"]):
+        industry_label = "Jewelry"
+    elif any(w in company_name_lower for w in ["motor", "auto", "car", "vehicle"]):
+        industry_label = "Automotive"
+    elif any(w in company_name_lower for w in ["hotel", "resort", "hospitality", "inn"]):
+        industry_label = "Hospitality"
+    elif any(w in company_name_lower for w in ["logistic", "delivery", "courier", "shipping"]):
+        industry_label = "Logistics"
+    elif any(w in company_name_lower for w in ["food", "restaurant", "cafe", "catering", "tea", "beverage", "drink", "coffee", "dairy", "bakery", "snacks", "juice"]):
+        industry_label = "Food"
+    elif any(w in company_name_lower for w in ["real estate", "property", "builder", "developer"]):
+        industry_label = "Real Estate"
+    elif any(w in company_name_lower for w in ["retail", "store", "shop", "mart"]):
+        industry_label = "Retail"
+
+    # STEP 2: If company name didn't match, check research data and gemini data
+    if not industry_label:
+        if any(w in research_lower for w in ["textile", "garment", "leather", "apparel", "fashion", "jacket", "motorcycle suit", "leather goods"]) or \
+           any(w in gemini_lower for w in ["textile", "garment", "leather", "apparel", "fashion"]):
+            industry_label = "Textile"
+        elif any(w in research_lower for w in ["steel", "iron ore", "rolling mill", "furnace", "metal production", "rebar", "steel production", "steels"]) or \
+             any(w in gemini_lower for w in ["steel", "iron ore", "rolling mill", "furnace", "metal production", "steels"]):
+            industry_label = "Steel"
+        elif any(w in research_lower for w in ["sports", "martial arts", "boxing", "gym equipment", "athletic gear", "fitness equipment", "promotional items", "custom merchandise"]) or \
+             any(w in gemini_lower for w in ["sports", "martial arts", "boxing", "gym equipment", "athletic gear", "fitness equipment", "promotional items"]):
+            industry_label = "Sports"
+        elif any(w in research_lower for w in ["hospital", "clinic", "healthcare", "medical"]) or \
+             any(w in gemini_lower for w in ["hospital", "clinic", "healthcare", "medical"]):
+            industry_label = "Healthcare"
+        elif any(w in research_lower for w in ["school", "college", "university", "education"]) or \
+             any(w in gemini_lower for w in ["school", "college", "university", "education"]):
+            industry_label = "Education"
+        elif any(w in research_lower for w in ["bank", "finance", "investment"]) or \
+             any(w in gemini_lower for w in ["bank", "finance", "investment"]):
+            industry_label = "Banking"
+        elif any(w in research_lower for w in ["jewel", "luxury", "watches"]) or \
+             any(w in gemini_lower for w in ["jewel", "jewellery", "luxury", "watches"]):
+            industry_label = "Jewelry"
+        elif any(w in research_lower for w in ["hotel", "resort", "hospitality"]) or \
+             any(w in gemini_lower for w in ["hotel", "resort", "hospitality"]):
+            industry_label = "Hospitality"
+        elif any(w in research_lower for w in ["logistic", "delivery", "courier", "shipping"]) or \
+             any(w in gemini_lower for w in ["logistic", "delivery", "courier", "shipping"]):
+            industry_label = "Logistics"
+        elif any(w in research_lower for w in ["food", "restaurant", "tea", "beverage", "drink", "coffee", "dairy", "bakery", "snacks", "juice", "packaging", "blending"]) or \
+             any(w in gemini_lower for w in ["food", "restaurant", "tea", "beverage", "drink", "coffee", "dairy", "bakery", "snacks", "juice"]):
+            industry_label = "Food"
+        elif any(w in research_lower for w in ["retail", "store", "shop", "ecommerce", "e-commerce"]) or \
+             any(w in gemini_lower for w in ["retail", "store", "shop", "ecommerce"]):
+            industry_label = "Retail"
+
+    # STEP 3: ONLY if no specific industry found, use input industry (if not "Business")
+    if not industry_label:
+        if industry and industry.lower() not in ("business", "general", "unknown", ""):
+            industry_label = industry
+        else:
+            industry_label = "Manufacturing"  # Final fallback (never "Business")
+
+    # 2. Use Gemini data if available for richer research
+    research_str = research_data[:200] if research_data else f"{company_name} in the {industry_label} industry"
+    if gemini_data and isinstance(gemini_data, dict) and gemini_data.get("key_fact"):
+        core_strength = gemini_data.get("core_strength", "")
+        key_fact = gemini_data.get("key_fact", "")
+        research_str = f"{core_strength}. {key_fact}".strip()[:200]
+
+    # 3. Get AI innovations for the industry (MANDATORY - 5-7 must be included)
+    ai_innovations = get_ai_innovations_for_industry(industry_label, count=7)
+    ai_innovations_str = ", ".join(ai_innovations[:5])  # At least 5 for email
+
+    # 4. Strict 4-Paragraph Structure Prompt
+    email_prompt = f"""Write a very short, high-conversion cold email for {company_name}.
+
+══════════════════════════════════════════
+MANDATORY 4-PARAGRAPH STRUCTURE:
+══════════════════════════════════════════
+
+PARAGRAPH 1 — Company Introduction (2-2.5 lines — include specific research details):
+Start with "I came across {company_name}..."
+Include specific company information to show research was done.
+Mention their industry focus, what they do, and a compliment.
+Example: "I came across {company_name} and was impressed by your work in the {industry_label} sector. Your focus on {research_details} shows real dedication to quality."
+
+PARAGRAPH 2 — AI Innovations (BULLET POINTS - 5 top industry-specific AI tools):
+MUST include exactly 5 specific AI tools from this list: {ai_innovations_str}
+Use bullet points with hyphens (-), each AI tool on its own line.
+Use this exact format:
+"We've been working on AI tools for the {industry_label} sector:
+
+- {ai_1}
+- {ai_2}
+- {ai_3}
+- {ai_4}
+- {ai_5}"
+
+PARAGRAPH 3 — Case Study (1 sentence — specific outcome):
+How other manufacturers are benefiting from AI.
+NEVER mention {company_name} in this paragraph.
+Use this exact format: "Many manufacturers are using this to increase production throughput and maintain 100% quality consistency."
+
+PARAGRAPH 4 — CTA (1 sentence):
+"Worth a quick 15-minute call this week?"
+
+══════════════════════════════════════════
+FORMATTING RULES:
+══════════════════════════════════════════
+- Each paragraph MUST be separated by \\n\\n (double newline)
+- NO single-line emails — minimum 4 distinct paragraphs
+- MAX 3 sentences per paragraph (except bullet points)
+- Target: 60-70 words total (excluding greeting and signature)
+- Salutation: ALWAYS "Dear Mr. {contact_name},"
+- Signature: "Best Regards,\\nSolhod Team\\nwww.solhod.com"
+
+STRICT RULES:
+- NO generic fluff: "established business", "business sector", "smart analysis", "future-ready".
+- NO software brands.
+- NEVER use {company_name} in case study (paragraph 3)
+- MUST include 3-5 AI innovations in paragraph format (NO bullet points)
+- NEVER invent numbers or percentages — use qualitative words like "noticeable", "significant"
+
+SUBJECT LINE RULES:
+- Must be attractive and specific
+- Use pattern: "[Benefit/Idea] at [Company]" or "[Company] — [Specific AI Idea]"
+- Examples: "Cutting production delays at {company_name}", "{company_name} — AI for {ai_1}"
+- NEVER use generic subjects like "Quick question" or "Partnership opportunity"
 
 Respond ONLY with valid JSON — no preamble:
-{{
-  "business_type": "full description e.g. luxury jewelry retailer OR teaching hospital OR textile manufacturer",
-  "country": "ONLY country name e.g. Pakistan OR UAE OR United States — NEVER city names",
-  "key_fact": "one specific verified fact about them OR empty string",
-  "scale": "e.g. 9 stores / 670 beds / 14000 employees OR empty string",
-  "customers_type": "patients OR students OR customers OR clients — pick correct one",
-  "notable_achievement": "verified certification or award OR empty string"
-}}"""
-
-    raw_details = _call_groq(client, extraction_prompt, json_mode=True)
-    details = _parse_json_response(raw_details, fallback={}) if raw_details else {}
-
-    business_type = details.get("business_type", industry_label) or industry_label
-    country = details.get("country", "Pakistan") or "Pakistan"
-    key_fact = details.get("key_fact", "") or ""
-    scale = details.get("scale", "") or ""
-    customers_type = details.get("customers_type", "clients") or "clients"
-    notable_achievement = details.get("notable_achievement", "") or ""
-
-    # Clean any error words from extracted fields
-    error_words = ["unknown", "unable", "n/a", "not available", "null", "none",
-                   "not mentioned", "not found", "no information", "cannot", "not in research"]
-    for err in error_words:
-        if err in key_fact.lower(): key_fact = ""
-        if err in scale.lower(): scale = ""
-        if err in notable_achievement.lower(): notable_achievement = ""
-        if err in business_type.lower(): business_type = industry_label
-        if err in country.lower(): country = "Pakistan"
-
-    # Step 2: Set CTA based on brand type
-    if is_premium:
-        cta = "Would you be open to a private 15-minute consultation this week?"
-    else:
-        cta = "Worth a quick 15-minute call this week?"
-
-    # Step 3: Build verified facts string
-    verified_facts = []
-    if key_fact and len(key_fact) > 5:
-        verified_facts.append(key_fact)
-    if scale and len(scale) > 2:
-        verified_facts.append(f"Scale: {scale}")
-    if notable_achievement and len(notable_achievement) > 5:
-        verified_facts.append(notable_achievement)
-    facts_str = "\n".join(verified_facts) if verified_facts else "No specific facts verified. Use general industry knowledge only."
-
-    # Step 4: Generate email with strict rules enforced - DETAILED FORMAT
-    email_prompt = f"""Write a professional B2B cold email for {company_name}.
-
-══════════════════════════════════════════
-EMAIL STRUCTURE (FOLLOW EXACTLY):
-══════════════════════════════════════════
-
-PARAGRAPH 1 - OPENING (2-3 sentences):
-- Start with a verified fact about {company_name} (use VERIFIED FACTS below)
-- Show you've done research about {company_name} specifically
-- NEVER use other company names as examples in the email
-
-PARAGRAPH 2 - CONTEXT & PROBLEM (2-3 sentences):
-- Describe {company_name}'s business context
-- Mention the specific problem: {fault_1}
-- Use correct terminology for their customers: {customers_type}
-
-PARAGRAPH 3 - OUR SOLUTION (2-3 sentences):
-- List 2-3 specific AI automation solutions for {business_type}
-- Be specific about what can be improved
-
-PARAGRAPH 4 - CASE STUDY (2 sentences):
-- Describe results from a SIMILAR company in {business_type} industry
-- NEVER mention {company_name} in the case study - use "a similar company"
-- Include specific metrics if appropriate
-
-PARAGRAPH 5 - CTA (1-2 sentences):
-- Ask for a meeting/call
-- Use this CTA: {cta}
-
-══════════════════════════════════════════
-COMPANY DETAILS:
-══════════════════════════════════════════
-Company: {company_name}
-Contact: Mr. {contact_name}
-Business: {business_type} in {country}
-Industry: {industry_label}
-Their customers are called: {customers_type}
-Main problem to address: {fault_1}
-Is this a premium brand: {is_premium}
-CTA to use: {cta}
-
-VERIFIED FACTS ABOUT {company_name} (USE ONLY THESE):
-{facts_str}
-
-══════════════════════════════════════════
-CRITICAL RULES:
-══════════════════════════════════════════
-- ONLY write about {company_name}, never use other company names as examples
-- NEVER mention Aadil Hospital, Hanif Jewellers, or any other company name
-- NEVER use {company_name} in the case study paragraph - use "a similar company"
-- Use verified facts about {company_name} only
-- If research mentions OTHER companies (like LCCI members, Chamber of Commerce), IGNORE them completely
-- First line must ALWAYS be about {company_name} specifically
-- NEVER start with "As a member of..." or generic association memberships unless it's about {company_name}
-
-Respond with ONLY valid JSON:
-{{"subject": "subject under 10 words", "body": "Dear Mr. {contact_name},\\n\\n[full email body about {company_name} only]"}}"""
+{{"subject": "[Attractive subject with company + benefit]", "body": "Dear Mr. {contact_name},\\n\\n[paragraph 1]\\n\\n[paragraph 2 with 3-5 AI tools in prose]\\n\\n[paragraph 3]\\n\\n[paragraph 4]\\n\\nBest Regards,\\nSolhod Team\\nwww.solhod.com"}}"""
 
     response_text = _call_groq(client, email_prompt, json_mode=True)
     result = _parse_json_response(response_text, fallback={})
 
-    # Fallback if AI fails
+    # 5. Fallback if Groq fails
     if not result or "subject" not in result or "body" not in result:
         result = {
-            "subject": f"Quick question — {company_name}",
-            "body": (
-                f"Dear Mr. {contact_name},\n\n"
-                f"Came across {company_name} — solid {business_type} in {country}.\n\n"
-                f"One thing that usually affects businesses at this scale: {fault_1.lower()}.\n\n"
-                f"A similar {business_type} addressed this recently. Results were noticeable.\n\n"
-                f"{cta}"
-            )
+            "subject": f"Cutting production delays at {company_name}",
+            "body": _build_short_email(company_name, contact_name, industry_label, "", research_str, ai_innovations, gemini_data=gemini_data)
         }
 
-    # Step 5: Post-process to catch any remaining issues
-    body = _clean_email_body(result["body"], company_name, business_type)
+    # 6. VALIDATION: Check paragraph structure and AI innovation inclusion
+    if result.get("body"):
+        body = result["body"]
+        
+        # Check paragraph count
+        content_paragraphs = [p.strip() for p in body.split("\n\n") if p.strip() and "Dear" not in p and "Best Regards" not in p and "Solhod" not in p and "www.solhod" not in p]
+        if len(content_paragraphs) < 4:
+            logger.warning(f"Email has only {len(content_paragraphs)} paragraphs (need 4), rebuilding for {company_name}")
+            result["body"] = _build_short_email(company_name, contact_name, industry_label, "", research_str, ai_innovations, gemini_data=gemini_data)
+        
+        # Check for AI innovations in email
+        body_lower = body.lower()
+        ai_innovation_count = sum(1 for innovation in ai_innovations if innovation.lower() in body_lower)
+        if ai_innovation_count < 5:
+            logger.warning(f"Email has only {ai_innovation_count} AI innovations (need 5+), rebuilding for {company_name}")
+            result["body"] = _build_short_email(company_name, contact_name, industry_label, "", research_str, ai_innovations, gemini_data=gemini_data)
 
-    # Step 6: Remove any AI-generated signature block
-    for sig in ["\n\nBest", "\n\nRegards", "\n\nSincerely", "\nBest,", "\nRegards,", "\nSincerely,"]:
-        if sig in body:
-            body = body[:body.find(sig)]
-            break
+    # 7. Final Post-Processing (Force clean-up)
+    if result.get("body"):
+        body = result["body"]
 
-    body = body.rstrip()
+        # Double check to remove generic 'Business' phrases
+        body = body.replace("Business industry", f"{industry_label} industry")
+        body = body.replace("Business sector", f"{industry_label} sector")
+        body = body.replace("business sector", f"{industry_label} sector")
+        body = body.replace("established business", "impressive manufacturing scale")
 
-    # Step 7: Add professional signature
-    signature = (
-        "\n\nBest Regards,\n"
-        "Solhod Team\n"
-        "www.solhod.com"
-    )
-    body += signature
-    
-    # Step 8: Ensure email starts with "Dear Mr. {contact_name},"
-    if not body.startswith(f"Dear Mr. {contact_name}"):
-        body = f"Dear Mr. {contact_name},\n\n" + body
+        # Remove AI's automatic signature if present
+        if "Best Regards" in body:
+            body = body.split("Best Regards")[0].strip()
 
-    result["body"] = body
-    result["subject"] = _clean_subject(result.get("subject", f"Quick question — {company_name}"), company_name)
+        # Add your official signature
+        result["body"] = body + "\n\nBest Regards,\nSolhod Team\nwww.solhod.com"
+
+    result["subject"] = _clean_subject(result.get("subject", f"Quick question — {company_name}"), company_name, industry_label, ai_innovations[0] if ai_innovations else "")
     return result
 
 
-def _clean_subject(subject: str, company_name: str = "") -> str:
-    """Remove AI-sounding corporate words from subject line."""
-    bad_words = [
-        "revolutionize", "transform", "leverage", "unlock potential",
-        "boost your", "maximize", "skyrocket", "cutting-edge",
-        "innovative", "streamline", "efficiency"
+def _enforce_word_limit(body: str, max_words: int = 70) -> str:
+    """
+    Hard-trim email body to max_words (60-70 target).
+    Strips greeting line before counting so it doesn't eat into content.
+    Cuts at nearest sentence boundary so email doesn't end mid-sentence.
+    """
+    greeting = ""
+    rest = body
+    lines = body.split("\n", 2)
+    if lines and lines[0].strip().lower().startswith("dear"):
+        greeting = lines[0].strip()
+        rest = body[len(lines[0]):].strip()
+
+    words = rest.split()
+    if len(words) <= max_words:
+        return body  # Already within limit
+
+    trimmed = " ".join(words[:max_words])
+    # Walk back to nearest sentence end so it doesn't cut mid-sentence
+    for punct in ["?", ".", "!"]:
+        idx = trimmed.rfind(punct)
+        if idx != -1:
+            trimmed = trimmed[:idx + 1]
+            break
+
+    if greeting:
+        return greeting + "\n\n" + trimmed.strip()
+    return trimmed.strip()
+
+
+def _remove_ai_fluff(body: str, company_name: str, contact_name: str, industry_label: str, fault_1: str, cta: str, research_data: str = "", gemini_data: Dict = None) -> str:
+    """
+    Aggressive AI fluff remover.
+    If email has > 4 paragraphs OR > 90 words OR has ANY AI fluff pattern → REBUILD from scratch.
+    """
+    paragraphs = [p.strip() for p in body.split("\n\n") if p.strip()]
+
+    # Quick check: if > 4 content paragraphs, auto-rebuild
+    if len(paragraphs) > 5:
+        logger.info(f"Email too long ({len(paragraphs)} paragraphs), rebuilding short email for {company_name}")
+        ai_innovations = get_ai_innovations_for_industry(industry_label, count=7)
+        return _build_short_email(company_name, contact_name, industry_label, fault_1, research_data, ai_innovations, gemini_data=gemini_data)
+
+    # Count total words
+    word_count = len(body.split())
+    if word_count > 70:
+        logger.info(f"Email too wordy ({word_count} words), rebuilding short email for {company_name}")
+        ai_innovations = get_ai_innovations_for_industry(industry_label, count=7)
+        return _build_short_email(company_name, contact_name, industry_label, fault_1, research_data, ai_innovations, gemini_data=gemini_data)
+
+    # Detect ANY AI fluff pattern — if found, rebuild
+    ai_patterns = [
+        "ever-evolving", "forward-thinking", "commitment to excellence",
+        "business landscape", "data-driven decisions", "strategic work",
+        "well-positioned", "unlock new opportunities", "accelerate",
+        "transformative", "revolutionizing", "streamline", "leveraging",
+        "impressed by", "truly commendable", "testament to",
+        "intelligent workflows", "AI Automation Platform",
+        "stay ahead of the competition", "drive business success",
+        "built on a foundation", "commitment to innovation",
+        "established business presence", "navigate the", "landscape of",
+        "embracing", "adopting intelligent", "enhance decision-making",
+        "freeing up time", "freeing up valuable time", "driving growth",
+        "great opportunity", "adoption of", "transforming operations",
+        "smart businesses", "ahead of the curve",
+        # NEW: catch phrases from recent bad emails
+        "exciting opportunities", "possibilities are significant",
+        "scale efficiently", "i've been following", "impressive work",
+        "smarter decision-making", "explore how AI can",
+        # NEW: placeholder names — NEVER allowed
+        "xyz inc", "xyz corporation", "abc corp", "[company name]",
+        "placeholder", "sample company", "your company",
+        # NEW: generic praise phrases — NEVER use
+        "quality products", "strong presence", "strong market expertise",
+        "delivering quality", "proven track record", "established name",
     ]
-    for bad in bad_words:
-        if bad.lower() in subject.lower():
-            return f"Quick question — {company_name}" if company_name else "Quick question"
+
+    body_lower = body.lower()
+    for pattern in ai_patterns:
+        if pattern.lower() in body_lower:
+            logger.info(f"AI fluff detected: '{pattern}', rebuilding short email for {company_name}")
+            ai_innovations = get_ai_innovations_for_industry(industry_label, count=7)
+            return _build_short_email(company_name, contact_name, industry_label, fault_1, research_data, ai_innovations, gemini_data=gemini_data)
+
+    return body
+
+
+def _build_short_email(company_name: str, contact_name: str, industry_label: str, fault_1: str, research_data: str = "", ai_innovations: List[str] = None, trigger_type: str = None, gemini_data: Dict = None) -> str:
+    """Build a guaranteed short, industry-specific email — 60-70 words, 4+ paragraphs, 5-7 AI innovations."""
+
+    # Get proper salutation with gender detection
+    salutation = get_salutation(contact_name, industry_label)
+
+    # Get AI innovations (MANDATORY - include 5-7)
+    if ai_innovations is None or len(ai_innovations) == 0:
+        ai_innovations = get_ai_innovations_for_industry(industry_label, count=7)
+    
+    ai_1 = ai_innovations[0] if len(ai_innovations) > 0 else "automated workflow systems"
+    ai_2 = ai_innovations[1] if len(ai_innovations) > 1 else "smart data analytics"
+    ai_3 = ai_innovations[2] if len(ai_innovations) > 2 else "predictive analytics"
+    ai_4 = ai_innovations[3] if len(ai_innovations) > 3 else "quality control automation"
+    ai_5 = ai_innovations[4] if len(ai_innovations) > 4 else "inventory optimization"
+
+    # Generate trigger-based opener if available
+    opener = ""
+    if trigger_type:
+        opener = generate_trigger_opener(trigger_type)
+
+    # PARAGRAPH 1: Company Introduction (2-2.5 lines — include research details)
+    if research_data and len(research_data) > 10:
+        if opener:
+            first_para = opener
+        else:
+            # Include specific research details to show we did our homework — 2-2.5 lines
+            research_short = research_data[:120].strip()
+            first_para = f"I came across {company_name} and was impressed by your work in the {industry_label} sector. Your focus on {research_short} shows real dedication to quality."
+    elif gemini_data and isinstance(gemini_data, dict):
+        if opener:
+            first_para = opener
+        else:
+            # Use Gemini data for specific company details
+            key_fact = gemini_data.get("key_fact", "")
+            services = gemini_data.get("services", "")
+            products = gemini_data.get("products", "")
+            if key_fact:
+                first_para = f"I came across {company_name} and noticed your strong presence in the {industry_label} sector. {key_fact[:100]}."
+            elif services or products:
+                details = services if services else products
+                first_para = f"I came across {company_name} — your expertise in {details[:100]} shows real commitment to excellence."
+            else:
+                first_para = f"I came across {company_name} — and noticed your growing reputation in the {industry_label} sector."
+    else:
+        if opener:
+            first_para = opener
+        else:
+            # Fallback: compliment their reputation with industry focus
+            first_para = f"I came across {company_name} — your company has built a strong reputation in the {industry_label} sector with consistent growth and quality standards."
+
+    # PARAGRAPH 2: AI Innovations (bullet points - 5 top AI tools for their industry)
+    second_para = f"We've been working on AI tools for the {industry_label} sector:\n\n- {ai_1}\n- {ai_2}\n- {ai_3}\n- {ai_4}\n- {ai_5}"
+
+    # PARAGRAPH 3: Case Study (use specific outcome language)
+    third_para = f"Many manufacturers are using this to increase production throughput and maintain 100% quality consistency."
+
+    # PARAGRAPH 4: CTA
+    if _is_premium_brand(industry_label):
+        cta = f"Worth a private 15-minute session this week?"
+    else:
+        cta = f"Worth a quick 15-minute call this week?"
+
+    return (
+        f"{salutation}\n\n"
+        f"{first_para}\n\n"
+        f"{second_para}\n\n"
+        f"{third_para}\n\n"
+        f"{cta}\n\n"
+        f"Best Regards,\n"
+        f"Solhod Team\n"
+        f"www.solhod.com"
+    )
+
+
+def _clean_subject(subject: str, company_name: str = "", industry_label: str = "", ai_1: str = "") -> str:
+    """Generate attractive subject line with company + benefit pattern."""
+    # Use attractive patterns: "[Benefit] at [Company]" or "[Company] — [AI Idea]"
+    if company_name:
+        # Pattern 1: "[Benefit/Idea] at [Company]"
+        if industry_label:
+            industry_lower = industry_label.lower()
+            if "textile" in industry_lower or "manufacturing" in industry_lower:
+                return f"Cutting production delays at {company_name}"
+            elif "health" in industry_lower or "hospital" in industry_lower:
+                return f"Patient scheduling idea for {company_name}"
+            elif "jewel" in industry_lower:
+                return f"Inventory optimization idea for {company_name}"
+            elif "school" in industry_lower or "education" in industry_lower:
+                return f"Student engagement idea for {company_name}"
+            elif "bank" in industry_lower or "finance" in industry_lower:
+                return f"Fraud detection idea for {company_name}"
+            elif "logistic" in industry_lower:
+                return f"Route optimization idea for {company_name}"
+            elif "food" in industry_lower or "restaurant" in industry_lower:
+                return f"Quality control idea for {company_name}"
+            elif "auto" in industry_lower or "motor" in industry_lower:
+                return f"Vehicle verification idea for {company_name}"
+        
+        # Pattern 2: "[Company] — [AI Idea]"
+        if ai_1:
+            return f"{company_name} — AI for {ai_1}"
+        
+        # Fallback pattern
+        return f"AI opportunity for {company_name}"
+    
     return subject[:60]
 
 
@@ -600,7 +1769,7 @@ def _clean_email_body(body: str, company_name: str = "", business_type: str = ""
         "creating inefficiencies",
         "creates inefficiencies",
         "creates errors and delays",
-        "leveraging AI",
+        "leveraging",
         "cutting-edge",
         "state-of-the-art",
         "innovative solutions",
@@ -642,6 +1811,28 @@ def _clean_email_body(body: str, company_name: str = "", business_type: str = ""
         "Known for its",
         "known for its clinical",
         "research collaborations with international",
+        # NEW: Long email AI phrases — MUST BE SHORT
+        "have always been impressed",
+        "been impressed by",
+        "ever-evolving",
+        "forward-thinking",
+        "revolutionizing operations",
+        "transformative power",
+        "commitment to excellence",
+        "business landscape",
+        "data-driven decisions",
+        "strategic work",
+        "well-positioned to leverage",
+        "unlock new opportunities",
+        "accelerate your business",
+        "accelerate growth",
+        "continued growth and success",
+        "drive business success",
+        "stay ahead of the competition",
+        "navigating the",
+        "transformative power of",
+        "intelligent workflows",
+        "AI Automation Platform",
     ]
     body = _remove_banned_sentences(body, banned)
 
@@ -793,8 +1984,8 @@ JSON only: {{"subject": "Re: {company_name}", "body": "Dear Mr. {contact_name},\
     # Simple signature with website
     signature = (
         "\n\nBest Regards,\n"
-        "Solhod Team\n"
-        "www.solhod.com"
+        "Solhud Team\n"
+        "www.solhud.com"
     )
     body += signature
     # Ensure email starts with "Dear Mr. {contact_name},"
@@ -835,8 +2026,8 @@ JSON only: {{"subject": "As promised: Strategy Report for {company_name}", "body
     # Simple signature with website
     signature = (
         "\n\nBest Regards,\n"
-        "Solhod Team\n"
-        "www.solhod.com"
+        "Solhud Team\n"
+        "www.solhud.com"
     )
     body += signature
     # Ensure email starts with "Dear Mr. {contact_name},"

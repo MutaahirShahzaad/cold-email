@@ -19,16 +19,18 @@ mcp = FastMCP("Cold Email Outreach Agent")
 @mcp.tool()
 def research_company_tool(company_name: str, max_results: int = 5) -> str:
     """
-    Research a company using Tavily to find products, services, and business details.
-    Use this before identifying faults or writing emails.
+    Research a company using Tavily to find services, products, and business details.
+    Focuses on services the company provides and products they offer for personalized outreach.
+    Use this before identifying AI opportunities or writing emails.
     """
     return research.research_company(company_name, max_results)
 
 @mcp.tool()
 def identify_bottlenecks_tool(company_name: str, research_data: str, industry: str = "") -> str:
     """
-    Identify 3 specific business bottlenecks and propose AI solutions based on research.
-    Returns a string representation of the faults.
+    Analyzes company's services/products to identify AI automation opportunities.
+    Suggests 10 industry-specific AI innovations and tools that could benefit their business operations.
+    Returns structured JSON with 10 AI use cases and solutions based on their services and products.
     """
     client = ai_handler.get_groq_client(os.getenv("GROQ_API_KEY"))
     faults = ai_handler.identify_faults_and_solutions(client, company_name, research_data, industry)
@@ -38,7 +40,8 @@ def identify_bottlenecks_tool(company_name: str, research_data: str, industry: s
 @mcp.tool()
 def generate_outreach_email_tool(company_name: str, contact_name: str, faults_json: str, industry: str = "", research_data: str = "") -> str:
     """
-    Generate a personalized cold email based on identified bottlenecks and research.
+    Generate a personalized cold email based on 10 AI use cases and services/products research.
+    Targets 60-70 words with 10-rule email critique validation.
     """
     import json
     faults = json.loads(faults_json)

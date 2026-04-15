@@ -46,18 +46,18 @@ def research_company(company_name: str, max_results: int = 5) -> str:
     # 1. Try MCP Search first (Approach A)
     try:
         mcp_client = TavilyMCPClient(api_key=TAVILY_API_KEY)
-        query = f"Details about {base_name} company Pakistan - products, services, LCCI, office location"
-        
+        query = f"Details about {base_name} company Pakistan - products, services, office location"
+
         # Run async search in a synchronous wrapper
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         mcp_result = loop.run_until_complete(mcp_client.search(query, max_results))
         loop.close()
-        
+
         if mcp_result:
             logger.info(f"✅ Tavily MCP search successful for {company_name}")
             return f"RESEARCH RESULTS (via MCP):\n{mcp_result}"
-            
+
     except Exception as mcp_err:
         logger.warning(f"⚠️ Tavily MCP search failed, falling back to direct SDK: {mcp_err}")
 
@@ -68,7 +68,7 @@ def research_company(company_name: str, max_results: int = 5) -> str:
 
         logger.info(f"--- Tavily SDK Fallback: {base_name} ---")
         response = tavily.search(
-            query=f"Details about {base_name} company Pakistan - products, services, LCCI, office location",
+            query=f"Details about {base_name} company Pakistan - products, services, office location",
             search_depth="advanced",
             max_results=max_results,
             include_answer=True 
