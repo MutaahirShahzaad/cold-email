@@ -42,6 +42,8 @@ env/
 credentials.json
 *.pem
 *.key
+backend/.env
+backend/.env.*
 
 # OS
 .DS_Store
@@ -54,3 +56,5 @@ reports/
 # Logs
 *.log
 logs/
+node_modules/
+frontend/node_modules/

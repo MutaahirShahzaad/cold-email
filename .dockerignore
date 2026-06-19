@@ -38,6 +38,9 @@ wheels/
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 # Memory bank (not needed in production)
 memory-bank/
@@ -47,9 +50,12 @@ memory-bank/
 
 # Uploads (will be created at runtime)
 uploads/
+backend/uploads/
+backend/reports/
 
 # Logs
 *.log
+frontend/node_modules/
 
 # OS files
 .DS_Store
